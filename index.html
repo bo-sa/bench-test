@@ -543,8 +543,10 @@ body{overscroll-behavior-y:contain}
         </div>
         <div class="rowg">
           <button class="btn primary sm" id="btnSync">Sync now</button>
+          <button class="btn sm" id="btnRefresh">Check for updates</button>
           <button class="btn sm" id="btnInstallHelp">Add to home screen</button>
         </div>
+        <p class="xsmall muted" id="buildStamp" style="margin:10px 0 0;font-family:var(--f-mono)"></p>
       </div>
 
       <div class="card">
@@ -3221,7 +3223,9 @@ function renderAsk(item){
       </div>
       <div class="rowg" style="justify-content:center;margin-top:14px">
         <button class="btn ghost sm" id="btnSkip">${D.mode==='diag'?'Skip — not learned yet':'I don\'t know this one'}</button>
+        ${D.mode==='diag'?'':'<button class="btn ghost sm" id="btnAsk">Ask Claude</button>'}
       </div>
+      <div id="askWrap"></div>
     </div></div>
     ${D.mode==='session'?'<div style="margin-top:14px">'+progressDots()+'</div>':''}`);
   if(p.draw){ try{ p.draw($('#plot'), themeColors()); }catch(e){} }
@@ -3235,6 +3239,7 @@ function renderAsk(item){
   $('#btnSub').onclick=go;
   $('#ansIn').addEventListener('keydown',e=>{ if(e.key==='Enter'){e.preventDefault(); go();} });
   $('#btnSkip').onclick=()=>submit(item, null, true);
+  const ba=$('#btnAsk'); if(ba) ba.onclick=()=>openAsk({mine:$('#ansIn').value});
   mountKeys(p);
   if(!isTouch()) $('#ansIn').focus();
   D.phase='ask';
@@ -3334,15 +3339,24 @@ function renderFeedback(item, ok, skipped, m, raw){
       ${(!ok&&p.tip)?`<div class="errbox" style="border-left-color:var(--accent);background:var(--accent-wash);margin-top:12px"><b>Principle</b>${esc(p.tip)}</div>`:''}
       <div class="rowg" style="justify-content:center;margin-top:20px">
         <button class="btn primary" id="btnNext">${last&&!repairing?(D.mode==='diag'?'See the map':'Finish session'):repairing?'Try a fresh one':'Next'} <span class="xsmall" style="font-weight:400">↵</span></button>
+        <button class="btn ghost sm" id="btnAsk">Ask Claude</button>
       </div>
+      <div id="askWrap"></div>
     </div></div>
     ${D.mode==='session'?'<div style="margin-top:14px">'+progressDots()+'</div>':''}`);
   const adv=()=>{
-    if(repairing){ D.queue.splice(D.idx+1,0,{id:item.id, kind:'retry'}); }
+    /* one miss earns a fresh attempt at the same skill, but cap it at two per
+       skill per session — otherwise a bad patch keeps extending the queue and
+       the session never ends. What is left over comes back as review tomorrow. */
+    if(repairing){
+      const already=D.queue.filter(q=>q.id===item.id && q.kind==='retry').length;
+      if(already<2) D.queue.splice(D.idx+1,0,{id:item.id, kind:'retry'});
+    }
     if(D.mode==='diag'){ STATE.diag.asked.push(item.id); STATE.diag.n++; save(); }
     D.idx++; nextItem();
   };
   $('#btnNext').onclick=adv;
+  $('#btnAsk').onclick=()=>openAsk({mine:raw, correct:correctTex(p.ans), miss:m?m.name+' — '+m.fix:null});
   $('#btnNext').focus();
   document.onkeydown=e=>{ if(e.key==='Enter' && D.phase==='feedback'){ e.preventDefault(); document.onkeydown=null; adv(); } };
   refreshRail();
@@ -3553,6 +3567,7 @@ window.addEventListener('resize',()=>{ if(D.prob&&D.prob.draw&&$('#plot')){ try{
    PART 8 — DEVICE LAYER
    Phone input, home-screen install, and cross-device sync.
    ========================================================================= */
+const BUILD='14bd4c9 · 2026-08-28';
 const isTouch=()=>window.matchMedia('(hover: none)').matches || 'ontouchstart' in window;
 const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
 const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
@@ -3594,11 +3609,25 @@ function backspace(inp){
   else if(s>0){ inp.value=inp.value.slice(0,s-1)+inp.value.slice(s); np=s-1; }
   try{ inp.focus({preventScroll:true}); inp.setSelectionRange(np,np); }catch(e){}
 }
-function bindKey(btn, inp, fn){
-  /* mousedown/touchstart with preventDefault keeps the caret in the field */
-  btn.addEventListener('mousedown', e=>e.preventDefault());
-  btn.addEventListener('touchstart', e=>e.preventDefault(), {passive:false});
-  btn.addEventListener('click', e=>{ e.preventDefault(); fn(); });
+/* Key presses fire on pointerdown so the pad feels instant, and so iOS never
+   gets the chance to swallow them: preventDefault on touchstart cancels the
+   click that would otherwise follow, which is exactly how the first version
+   broke. The click listener is a fallback for anything without pointer events,
+   guarded so a key can't register twice from one press. */
+function bindKey(btn, fn){
+  let justFired=false;
+  const fire=e=>{
+    if(e.cancelable) e.preventDefault();
+    justFired=true;
+    setTimeout(()=>{ justFired=false; }, 500);
+    fn();
+  };
+  if(window.PointerEvent) btn.addEventListener('pointerdown', fire);
+  else btn.addEventListener('touchstart', fire, {passive:false});
+  btn.addEventListener('click', e=>{
+    if(e.cancelable) e.preventDefault();
+    if(!justFired) fn();
+  });
 }
 function keyMode(){ return (STATE.settings && STATE.settings.keymode) || 'pad'; }
 function setKeyMode(m){
@@ -3609,17 +3638,22 @@ function setKeyMode(m){
 function applyKeyMode(){
   const pad=$('#padRow'), inp=$('#ansIn'), abc=$('#btnAbc');
   if(!pad||!inp||!abc) return;
+  const touch=isTouch();
   if(keyMode()==='pad'){
     pad.classList.add('on');
-    /* only suppress the on-screen keyboard where there IS one */
-    inp.setAttribute('inputmode', isTouch() ? 'none' : 'text');
+    /* inputmode alone is not honoured on every iOS build, so readOnly backs it
+       up. The field still takes a caret and a selection; only the system
+       keyboard is held back, which is the whole point of having a pad. */
+    inp.setAttribute('inputmode', touch ? 'none' : 'text');
+    inp.readOnly = touch;
     abc.textContent='ABC';
-    abc.title='Switch to the letter keyboard';
+    abc.setAttribute('aria-label','Switch to the letter keyboard');
   }else{
     pad.classList.remove('on');
     inp.setAttribute('inputmode','text');
+    inp.readOnly = false;
     abc.textContent='123';
-    abc.title='Switch back to the keypad';
+    abc.setAttribute('aria-label','Switch back to the number pad');
   }
 }
 function mountKeys(p){
@@ -3632,20 +3666,29 @@ function mountKeys(p){
     `<button type="button" class="${cls}" data-ins="${esc(ins)}">${esc(lab)}</button>`).join('');
   pad.querySelectorAll('button').forEach(b=>{
     const ins=b.dataset.ins;
-    bindKey(b, inp, ()=> ins==='DEL' ? backspace(inp) : insertAt(inp, ins));
+    bindKey(b, ()=> ins==='DEL' ? backspace(inp) : insertAt(inp, ins));
   });
 
   const extras=contextKeys(p);
   ctx.innerHTML = extras.map(([ins,lab])=>
     `<button type="button" data-ins="${esc(ins)}">${esc(lab)}</button>`).join('');
   ctx.style.display = extras.length ? '' : 'none';
-  ctx.querySelectorAll('button').forEach(b=>bindKey(b, inp, ()=>insertAt(inp, b.dataset.ins)));
+  ctx.querySelectorAll('button').forEach(b=>bindKey(b, ()=>insertAt(inp, b.dataset.ins)));
 
+  /* ABC is deliberately a plain click with no preventDefault: iOS only raises
+     the system keyboard for a focus() that happens inside an untampered gesture. */
   if(abc) abc.onclick=()=>{
     const next = keyMode()==='pad' ? 'abc' : 'pad';
     setKeyMode(next);
-    /* iOS only raises the keyboard on a fresh focus inside the gesture */
-    if(next==='abc'){ try{ inp.blur(); inp.focus(); }catch(e){} }
+    if(next==='abc'){
+      try{
+        inp.readOnly=false;
+        inp.setAttribute('inputmode','text');
+        inp.blur();
+        inp.focus();
+        const n=inp.value.length; inp.setSelectionRange(n,n);
+      }catch(e){}
+    }
   };
   applyKeyMode();
 }
@@ -3827,9 +3870,162 @@ async function doSync(){
   renderInstall();
   renderHome();
   initArtifact();
+  const stamp=$('#buildStamp');
+  if(stamp) stamp.textContent='Build '+BUILD+(('serviceWorker' in navigator && navigator.serviceWorker.controller)?' · updates itself in the background':' · reload to pick up a new version');
+  const br=$('#btnRefresh'); if(br) br.onclick=()=>location.reload();
   const bs=$('#btnSync'); if(bs) bs.onclick=doSync;
   const bi=$('#btnInstallHelp'); if(bi) bi.onclick=()=>{ try{localStorage.removeItem('bt.installdismissed');}catch(e){} setView('drill'); renderInstall(true); };
 })();
+
+/* =========================================================================
+   PART 9 — ASK
+   No capability exists for a page to talk to Claude directly, so this builds a
+   complete, pasteable question — problem, your answer, the worked steps — and
+   hands it to the clipboard alongside a link to Claude. Two taps on a phone.
+   ========================================================================= */
+/* pull the balanced {...} that starts at i, so nested braces survive */
+function grabGroup(s, i){
+  if(s[i] !== '{') return null;
+  let d = 0;
+  for(let j = i; j < s.length; j++){
+    if(s[j] === '{') d++;
+    else if(s[j] === '}'){ d--; if(!d) return {body: s.slice(i+1, j), end: j+1}; }
+  }
+  return null;
+}
+/* rewrite every \cmd{..}{..} with a brace-aware pass, innermost outward */
+function expandCmd(s, name, args, fmt){
+  for(let guard=0; guard<200; guard++){
+    const at = s.lastIndexOf('\\'+name);
+    let idx = -1, from = s.length;
+    /* work right to left so nested calls resolve before their parents */
+    while((idx = s.lastIndexOf('\\'+name, from-1)) !== -1){
+      let k = idx + name.length + 1;
+      let opt = null;
+      if(args === 'opt1' && s[k] === '['){
+        const close = s.indexOf(']', k);
+        if(close > -1){ opt = s.slice(k+1, close); k = close+1; }
+      }
+      const parts = [];
+      let ok = true;
+      const n = (args === 2) ? 2 : 1;
+      for(let a=0; a<n; a++){
+        const g = grabGroup(s, k);
+        if(!g){ ok = false; break; }
+        parts.push(g.body); k = g.end;
+      }
+      if(ok){ s = s.slice(0, idx) + fmt(parts, opt) + s.slice(k); break; }
+      from = idx;
+      if(from <= 0) return s;
+    }
+    if(at === -1 || s.indexOf('\\'+name) === -1) break;
+  }
+  return s;
+}
+function texToPlain(t){
+  if(!t) return '';
+  let s=String(t);
+  s = expandCmd(s, 'dfrac', 2, p => '(' + p[0] + ')/(' + p[1] + ')');
+  s = expandCmd(s, 'tfrac', 2, p => '(' + p[0] + ')/(' + p[1] + ')');
+  s = expandCmd(s, 'frac',  2, p => '(' + p[0] + ')/(' + p[1] + ')');
+  s = expandCmd(s, 'sqrt', 'opt1', (p, opt) => (opt ? 'root'+opt+'(' : 'sqrt(') + p[0] + ')');
+  s = expandCmd(s, 'text', 1, p => p[0]);
+  s = expandCmd(s, 'operatorname', 1, p => p[0]);
+  s = expandCmd(s, 'mathrm', 1, p => p[0]);
+  /* Order is load-bearing: \left has to go before \le, or it becomes "<=ft",
+     and the function names before the sweep that drops leftover commands. */
+  s=s.replace(/\^\{\\circ\}|\^\\circ/g,' degrees')
+     .replace(/\^\{([^{}]*)\}/g,'^$1')
+     .replace(/_\{([^{}]*)\}/g,'_$1')
+     .replace(/\\begin\{array\}\{[a-z]*\}|\\end\{array\}/g,'')
+     .replace(/\\left|\\right/g,'')
+     /* not \b — an underscore counts as a word character, so \log_2 would miss */
+     .replace(/\\(arcsin|arccos|arctan|log|ln|sin|cos|tan|sec|csc|cot)(?![a-zA-Z])/g,'$1 ')
+     .replace(/\\leq?\b/g,' <= ').replace(/\\geq?\b/g,' >= ').replace(/\\neq?\b/g,' != ')
+     .replace(/\\cdot/g,'*').replace(/\\times/g,'x').replace(/\\div/g,'/')
+     .replace(/\\pm/g,'+/-').replace(/\\mp/g,'-/+')
+     .replace(/\\infty/g,'infinity').replace(/\\pi/g,'pi')
+     .replace(/\\theta/g,'theta').replace(/\\alpha/g,'alpha').replace(/\\beta/g,'beta')
+     .replace(/\\Delta/g,'change in').replace(/\\circ/g,' degrees')
+     .replace(/\\approx/g,'about').replace(/\\to|\\rightarrow/g,'->')
+     .replace(/\\cup/g,' union ').replace(/\\cap/g,' intersect ')
+     .replace(/\\emptyset|\\varnothing/g,'no solution')
+     .replace(/\\ldots|\\dots/g,'...')
+     .replace(/\\\\/g,' ; ')
+     .replace(/\\quad|\\;|\\,|\\:/g,' ')
+     .replace(/\\[a-zA-Z]+/g,'')
+     .replace(/[{}]/g,'')
+     .replace(/\s+/g,' ')
+     .replace(/\s+([,;)])/g,'$1')
+     .replace(/\b(arcsin|arccos|arctan|log|ln|sin|cos|tan|sec|csc|cot)\s+([(_])/g,'$1$2')
+     .trim();
+  return s;
+}
+function askContext(extra){
+  const p=D.prob, item=D.queue[D.idx]||{};
+  const sk=SK[item.id];
+  const L=[];
+  L.push('I am prepping for the PCC maths placement test (aiming at MTH 95 / precalculus).');
+  if(sk) L.push('Topic: '+sk.name+' ('+DOMAINS[sk.dom].name+').');
+  L.push('');
+  if(p){
+    L.push('Problem: '+(p.ask||'')+' '+texToPlain(p.q));
+    if(extra && extra.mine!=null && extra.mine!=='') L.push('My answer: '+extra.mine);
+    if(extra && extra.correct) L.push('Correct answer: '+texToPlain(extra.correct));
+    if(extra && extra.miss) L.push('The app says my mistake was: '+extra.miss);
+    if(p.steps && p.steps.length){
+      L.push('');
+      L.push('The worked solution it showed me:');
+      p.steps.forEach((s,i)=>L.push('  '+(i+1)+'. '+texToPlain(s.t)+(s.n?'   — '+s.n:'')));
+    }
+  }
+  return L.join('\n');
+}
+function openAsk(extra){
+  const wrap=$('#askWrap'); if(!wrap) return;
+  const ctx=askContext(extra||{});
+  wrap.innerHTML=`
+    <div class="card" style="margin-top:14px">
+      <div class="eyebrow">Ask Claude about this</div>
+      <textarea id="askQ" placeholder="What do you want to ask? e.g. why does the sign flip here?"
+        style="width:100%;height:78px;font:15px var(--f-ui);padding:10px;border:1px solid var(--line);
+               border-radius:5px;background:var(--ground);color:var(--ink);margin-bottom:10px"></textarea>
+      <div class="rowg">
+        <button class="btn primary sm" id="askGo">Copy &amp; open Claude</button>
+        <button class="btn sm" id="askCopy">Copy only</button>
+        <button class="btn sm ghost" id="askClose">Close</button>
+      </div>
+      <p class="xsmall muted" id="askMsg" style="margin:10px 0 0">The problem, your answer and the worked steps go with it, so you will not have to retype anything.</p>
+      <details class="sk" style="margin-top:10px"><summary>What gets sent<span class="xsmall muted">preview</span></summary>
+        <pre id="askPrev" style="white-space:pre-wrap;font:11.5px var(--f-mono);color:var(--ink-2);margin:0 0 10px">${esc(ctx)}</pre></details>
+    </div>`;
+  const q=$('#askQ');
+  const build=()=>ctx+'\n\nMy question: '+((q&&q.value.trim())||'(see above — explain this step by step)');
+  const copy=async()=>{
+    const text=build();
+    try{ await navigator.clipboard.writeText(text); return true; }
+    catch(e){
+      try{
+        const ta=document.createElement('textarea'); ta.value=text;
+        ta.style.cssText='position:fixed;opacity:0'; document.body.appendChild(ta);
+        ta.select(); const ok=document.execCommand('copy'); ta.remove(); return ok;
+      }catch(e2){ return false; }
+    }
+  };
+  $('#askCopy').onclick=async()=>{
+    $('#askMsg').textContent = (await copy())
+      ? 'Copied. Paste it into Claude.'
+      : 'Could not reach the clipboard — select the preview text below and copy it by hand.';
+  };
+  $('#askGo').onclick=async()=>{
+    const ok=await copy();
+    $('#askMsg').textContent = ok ? 'Copied — paste it into the chat that just opened.'
+                                  : 'Clipboard blocked; copy the preview below by hand.';
+    window.open('https://claude.ai/new','_blank','noopener');
+  };
+  $('#askClose').onclick=()=>{ wrap.innerHTML=''; };
+  if(q) q.focus();
+}
 </script>
 <script>
 (function(){

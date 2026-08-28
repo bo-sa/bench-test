@@ -1,7 +1,7 @@
-/* Bench Test service worker — build dfb1b0e7f4
+/* Bench Test service worker — build 0839605abd
    Cache-first so it opens instantly and works with no network at all, while a
    background fetch pulls any newer build for the next launch. */
-const CACHE = 'benchtest-dfb1b0e7f4';
+const CACHE = 'benchtest-0839605abd';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest',
                'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
