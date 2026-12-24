@@ -456,6 +456,9 @@ body{overscroll-behavior-y:contain}
 .mockclock.warn{color:var(--crit)}
 .mkrev{border:1px solid var(--line-soft);border-left:3px solid var(--good);border-radius:3px;padding:10px 12px}
 .mkrev.no{border-left-color:var(--crit)}
+.passage{font-family:var(--f-math);font-size:17px;line-height:1.6;margin-bottom:16px}
+.passage p{margin:0 0 10px}
+.rq{border-top:1px solid var(--line-soft);padding:12px 0 4px}
 .learn{display:flex;flex-direction:column;gap:12px}
 .learn .lsec p{margin:0;font-size:14px;line-height:1.55}
 .learn .lsec ul{margin:0;padding-left:18px;font-size:14px;line-height:1.55}
@@ -689,6 +692,7 @@ label.chip.pick input{margin:0}
     <svg viewBox="0 0 24 24"><path d="M4 5h10a3 3 0 0 1 3 3v11a2 2 0 0 0-2-2H4z"/><path d="M20 5h-3a3 3 0 0 0-3 3v11a2 2 0 0 1 2-2h4z"/></svg>Method</button>
 </nav>
 <script src="learn.js"></script>
+<script src="reading.js"></script>
 <script>
 /* =========================================================================
    PART 1 — MATH TYPESETTING (dependency-free LaTeX subset)
@@ -4153,7 +4157,7 @@ window.addEventListener('resize',()=>{ if(D.prob&&D.prob.draw&&$('#plot')){ try{
    PART 8 — DEVICE LAYER
    Phone input, home-screen install, and cross-device sync.
    ========================================================================= */
-const BUILD='prep-1 · 2026-12-24';
+const BUILD='prep-2 · 2026-12-24';
 const isTouch=()=>window.matchMedia('(hover: none)').matches || 'ontouchstart' in window;
 const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
 const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
@@ -4950,10 +4954,67 @@ function renderCard(){
   $('#fcard').onclick=flip; $('#cdFlip').onclick=flip;
 }
 
+/* ---------------- reading comprehension ---------------- */
+const RD={on:false, set:[], i:0, picked:{}, t0:0, timer:null, secs:0, done:false};
+function startReading(full){
+  const pool=(typeof READING!=='undefined')?READING:[];
+  if(!pool.length){ drill('<div class="card"><p class="small">No passages loaded.</p></div>'); return; }
+  const nP = full? Math.min(9,pool.length) : 3;
+  RD.set=shuffle(pool).slice(0,nP); RD.i=0; RD.picked={}; RD.t0=Date.now(); RD.done=false; RD.on=true;
+  RD.secs = Math.round(nP*4*85);   // 85 s a question, the real test's pace
+  D.mode='reading';
+  clearInterval(RD.timer); RD.timer=setInterval(()=>{ const s=Math.max(0,RD.secs-Math.floor((Date.now()-RD.t0)/1000)); const el=$('#rdClock'); if(el){ el.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); el.classList.toggle('warn',s<180); } if(s<=0) finishReading(true); },1000);
+  renderPassage();
+}
+function renderPassage(){
+  const P=RD.set[RD.i]; const n=RD.set.length;
+  drill(`<div class="stage"><div class="stage-head"><span class="chip boss">reading · ${RD.i+1} / ${n}</span><span class="chip">${Object.keys(RD.picked).length} / ${n*4} answered</span><span class="xsmall tnum mockclock" id="rdClock" style="margin-left:auto">—</span></div>
+    <div class="stage-body">
+      <div class="eyebrow">${esc(P.title)}</div>
+      <div class="passage">${P.text.split('\n\n').map(p=>'<p>'+esc(p)+'</p>').join('')}</div>
+      ${P.qs.map((q,qi)=>`<div class="rq"><div class="small" style="font-weight:600;margin-bottom:6px">${qi+1}. ${esc(q.q)}</div>
+        <div class="mopts">${q.o.map((o,k)=>`<button class="mopt${RD.picked[P.id+':'+qi]===k?' sel':''}" data-q="${qi}" data-k="${k}"><span class="ol">${'ABCD'[k]}</span><span class="ov" style="font-family:var(--f-ui);font-size:14.5px">${esc(o)}</span></button>`).join('')}</div></div>`).join('')}
+      <div class="rowg" style="justify-content:space-between;margin-top:14px">
+        <button class="btn sm" id="rdPrev" ${RD.i===0?'disabled':''}>← Back</button>
+        <button class="btn primary sm" id="rdNext">${RD.i===n-1?'Finish & score':'Next passage →'}</button>
+      </div>
+    </div></div>`);
+  $$('.mopt').forEach(b=>b.onclick=()=>{ RD.picked[P.id+':'+b.dataset.q]=+b.dataset.k; $$(`.mopt[data-q="${b.dataset.q}"]`).forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); const c=$('.stage-head .chip:nth-child(2)'); if(c) c.textContent=Object.keys(RD.picked).length+' / '+(n*4)+' answered'; });
+  $('#rdPrev').onclick=()=>{ if(RD.i>0){ RD.i--; renderPassage(); } };
+  $('#rdNext').onclick=()=>{ if(RD.i<n-1){ RD.i++; renderPassage(); } else finishReading(false); };
+  window.scrollTo({top:0, behavior:'instant'});
+}
+function finishReading(timeUp){
+  if(RD.done) return; RD.done=true; RD.on=false; clearInterval(RD.timer);
+  const secs=Math.min(RD.secs, Math.floor((Date.now()-RD.t0)/1000));
+  let right=0, total=0; const byType={};
+  RD.set.forEach(P=>P.qs.forEach((q,qi)=>{ total++; if(RD.picked[P.id+':'+qi]===q.a) right++; }));
+  const pct=Math.round(right/total*100);
+  G().readings=G().readings||[]; G().readings.push({t:Date.now(), right, n:total, secs}); if(G().readings.length>30) G().readings=G().readings.slice(-30);
+  awardXP(right*4 + (pct>=75?80:0), 'a reading set');
+  if(pct>=75 && total>=36) awardBadge('read75');
+  save();
+  drill(`<div class="card stack">
+    <div><div class="eyebrow">Reading ${timeUp?'· time ran out':'complete'}</div>
+      <h2 style="font-size:22px;margin-bottom:6px">${right} of ${total} · ${pct}%</h2>
+      <div class="bar lg" style="margin:10px 0">${barCells(pct,24)}</div>
+      <p class="xsmall muted tnum" style="margin:0">${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')} used · ${(secs/Math.max(1,total)).toFixed(0)} s per question · the real test allows 85</p></div>
+    <div class="gamerow"><div class="gstat"><span class="k">xp</span><span class="v tnum">+${right*4+(pct>=75?80:0)}</span></div><div class="gstat"><span class="k">sets done</span><span class="v tnum">${G().readings.length}</span></div><div class="gstat"><span class="k">best</span><span class="v tnum">${Math.max(...G().readings.map(m=>Math.round(m.right/m.n*100)))}%</span></div></div>
+    <details class="sk"><summary>Review every question<span class="xsmall muted">${total-right} to look at</span></summary><div class="stack" style="padding-top:8px">
+      ${RD.set.map(P=>P.qs.map((q,qi)=>{ const k=RD.picked[P.id+':'+qi]; const ok=k===q.a; return `<div class="mkrev ${ok?'ok':'no'}"><div class="xsmall muted">${esc(P.title)}</div><div class="small" style="font-weight:600">${esc(q.q)}</div><div class="small" style="margin-top:4px">Answer: <b>${'ABCD'[q.a]}</b>. ${esc(q.o[q.a])}${(!ok&&k!=null)?`<div class="muted">You chose ${'ABCD'[k]}. ${esc(q.o[k])}</div>`:k==null?'<div class="muted">Left blank.</div>':''}</div></div>`; }).join('')).join('')}
+    </div></details>
+    <div class="errbox" style="margin:0"><b>How to read for this test</b>Skim the questions first, then read the passage with them in mind. Answer only from the text, never from what you know. For "main idea", reject choices that are true but cover only one paragraph. For word-in-context, substitute each choice into the sentence. Never leave a blank.</div>
+    <div class="rowg"><button class="btn primary" id="rdAgain">Another set</button><button class="btn" id="rdHome">Home</button></div>
+  </div>`);
+  $('#rdAgain').onclick=()=>startReading(total>=36); $('#rdHome').onclick=renderHome;
+  refreshRail();
+}
+
 /* ---------------- extra badges ---------------- */
 BADGES.push({id:'mock70', name:'Qualifier', how:'Score 70% or more on a mock test'},
             {id:'mock85', name:'Top of the list', how:'Score 85% or more on a mock test'},
-            {id:'sprint30', name:'Automatic', how:'30 right in a 60-second sprint'});
+            {id:'sprint30', name:'Automatic', how:'30 right in a 60-second sprint'},
+            {id:'read75', name:'Close reader', how:'75% or more on a full 36-question reading set'});
 Object.assign(BADGE, Object.fromEntries(BADGES.map(b=>[b.id,b])));
 
 /* ---------------- home additions ---------------- */
@@ -4962,6 +5023,7 @@ function prepHomeHTML(){
   return `<div class="card stack" style="margin-top:12px">
     <div class="sect-h" style="margin:0"><h2 style="font-size:15px">Test prep</h2><span class="xsmall muted">the real format</span></div>
     <div class="skl" style="grid-template-columns:1fr auto"><span><b>Mock test</b><div class="xsmall muted">33 multiple choice · 46:00 · no hints · skip and return${last?' · last '+Math.round(last.right/last.n*100)+'%':''}</div></span><button class="btn sm primary" id="btnMock">Start</button></div>
+    <div class="skl" style="grid-template-columns:1fr auto auto"><span><b>Reading</b><div class="xsmall muted">passages with questions · full set 36 in 51:00, or a short set of 12</div></span><button class="btn sm" id="btnReadShort">Short</button><button class="btn sm primary" id="btnRead">Full</button></div>
     <div class="skl" style="grid-template-columns:1fr auto"><span><b>Fluency sprints</b><div class="xsmall muted">60-second facts: tables, squares, signs, percents</div></span><button class="btn sm" id="btnSprint">Pick</button></div>
     <div class="skl" style="grid-template-columns:1fr auto"><span><b>Rules deck</b><div class="xsmall muted">${CARDS.length} cards, spaced · ${due} due now</div></span><button class="btn sm${due?' primary':''}" id="btnCards">Review</button></div>
     <p class="xsmall muted" style="margin:0">Learn panels: tap any skill on the Map, or the <b>Learn</b> button on a question, for what it is, what it is for, how to think about it, and the hacks.</p>
@@ -4975,6 +5037,7 @@ renderHome=function(){
   const d=document.createElement('div'); d.innerHTML=prepHomeHTML();
   q.after(d.firstElementChild);
   $('#btnMock').onclick=startMock; $('#btnSprint').onclick=renderSprintPick; $('#btnCards').onclick=startCards;
+  $('#btnRead').onclick=()=>startReading(true); $('#btnReadShort').onclick=()=>startReading(false);
 };
 /* learn button on questions and feedback */
 const _renderAsk=renderAsk, _renderFeedback=renderFeedback, _renderExample=renderExample;
