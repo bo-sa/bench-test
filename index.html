@@ -440,6 +440,64 @@ body{overscroll-behavior-y:contain}
   .mathbig{font-size:20px}
   .stage-head span:nth-child(2){display:none}
 }
+/* =====================================================================
+   GAME LAYER — xp, combos, quests, badges, toasts
+   ===================================================================== */
+.railxp{position:absolute;left:0;right:0;bottom:-1px;height:3px;background:transparent}
+.railxp i{display:block;height:100%;width:0;background:var(--accent);transition:width .5s ease}
+.rail{position:sticky}
+.chip.boss{background:var(--crit-wash);border-color:var(--crit);color:var(--crit)}
+.chip.combo{background:var(--panel);color:var(--ink-2)}
+.chip.combo.lit{background:var(--signal-wash);border-color:var(--signal);color:var(--signal);font-weight:600;animation:pop .25s ease}
+@keyframes pop{0%{transform:scale(.85)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+.xpgain{font-family:var(--f-mono);font-size:13px;font-weight:600;padding:2px 8px;border-radius:3px;background:var(--good);color:#fff;animation:rise .45s ease;display:inline-flex;flex-direction:column;line-height:1.2}
+.xpgain.big{background:var(--signal)}
+.xpgain small{font-weight:400;font-size:10px;opacity:.9}
+@keyframes rise{0%{transform:translateY(6px);opacity:0}100%{transform:none;opacity:1}}
+.xpbar{height:8px;background:var(--panel-2);border-radius:2px;overflow:hidden;border:1px solid var(--line-soft)}
+.xpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-ink));transition:width .6s ease}
+.gamerow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gstat{background:var(--panel-2);border:1px solid var(--line-soft);border-radius:3px;padding:8px 10px;display:flex;flex-direction:column}
+.gstat .k{font-family:var(--f-mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.gstat .v{font-family:var(--f-mono);font-size:19px;font-weight:600}
+.levelhead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ring{--pct:0;width:58px;height:58px;border-radius:50%;flex:none;display:grid;place-items:center;
+  background:conic-gradient(var(--accent) calc(var(--pct)*1%), var(--panel-2) 0);font-family:var(--f-mono);font-size:12px;font-weight:600}
+.ring span{width:44px;height:44px;border-radius:50%;background:var(--panel);display:grid;place-items:center}
+.quests{display:flex;flex-direction:column;gap:6px}
+.quest{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line-soft);border-radius:3px;background:var(--panel-2)}
+.quest.done{border-color:var(--good);background:var(--good-wash)}
+.quest .qk{width:20px;height:20px;border:1.5px solid var(--line);border-radius:50%;display:grid;place-items:center;font-size:12px;color:var(--good)}
+.quest.done .qk{border-color:var(--good);background:var(--good);color:#fff}
+.quest .qt{font-size:13.5px}
+.quest .qbar{height:4px;background:var(--panel);border-radius:2px;margin-top:5px;overflow:hidden}
+.quest .qbar i{display:block;height:100%;background:var(--accent);transition:width .4s}
+.quest.done .qbar{display:none}
+.quest .qr{font-family:var(--f-mono);font-size:12px;text-align:right;display:flex;flex-direction:column;color:var(--ink-2)}
+.quest .qr small{font-size:10px;color:var(--accent-ink)}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.badge{border:1px solid var(--line-soft);border-radius:3px;padding:9px 10px;display:grid;grid-template-columns:22px 1fr;gap:2px 8px;opacity:.55;background:var(--panel-2)}
+.badge.lit{opacity:1;border-color:var(--signal);background:var(--signal-wash)}
+.badge .bi{grid-row:1/3;font-size:18px;color:var(--signal);line-height:1.1}
+.badge .bn{font-size:13px;font-weight:600}
+.badge .bh{font-size:11px;color:var(--ink-2)}
+label.chip.pick{cursor:pointer;display:inline-flex;align-items:center;gap:5px;text-transform:none;letter-spacing:0;font-family:var(--f-ui);font-size:12.5px;padding:6px 9px}
+label.chip.pick input{margin:0}
+#toasts{position:fixed;top:calc(56px + env(safe-area-inset-top,0px));left:12px;right:12px;z-index:90;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.toast{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:4px;padding:9px 12px;box-shadow:var(--shadow);
+  transform:translateY(-10px);opacity:0;transition:transform .25s ease,opacity .25s ease;max-width:520px;margin:0 auto;width:100%}
+.toast.in{transform:none;opacity:1}
+.toast .tt{font-weight:600;font-size:13.5px}
+.toast .ts{font-size:12px;color:var(--ink-2)}
+.toast.k-up{border-left-color:var(--signal)}
+.toast.k-badge{border-left-color:var(--signal)}
+.toast.k-quest{border-left-color:var(--good)}
+.toast.k-master{border-left-color:var(--good)}
+@media (max-width:760px){
+  .gamerow{gap:6px}
+  .gstat .v{font-size:17px}
+  .badges{grid-template-columns:1fr 1fr}
+}
 /* standalone (added to home screen): give the rail room under the status bar */
 @media (display-mode:standalone){
   .rail{padding-top:env(safe-area-inset-top,0px);min-height:calc(50px + env(safe-area-inset-top,0px))}
@@ -451,7 +509,7 @@ body{overscroll-behavior-y:contain}
     <span class="nm">Bench Test</span>
   </div>
 
-  <div class="rail-stat"><span class="k">to Sept 21</span><span class="v" id="rDays">—</span></div>
+  <div class="rail-stat"><span class="k">level</span><span class="v" id="rLvl">—</span></div>
   <div class="rail-sep"></div>
   <div class="rail-stat"><span class="k">mastered</span><span class="v" id="rMast">—</span></div>
   <div class="rail-sep"></div>
@@ -465,6 +523,7 @@ body{overscroll-behavior-y:contain}
     <button class="tab" data-view="plan">Plan</button>
     <button class="tab" data-view="how">Method</button>
   </nav>
+  <div class="railxp"><i id="railXp"></i></div>
 </header>
 
 <main>
@@ -514,6 +573,31 @@ body{overscroll-behavior-y:contain}
             <tr><td><b>Metacognitive calibration</b><div class="xsmall muted">Judgments of learning</div></td><td class="small">You rate your confidence before the answer is revealed. The Plan tab shows whether "sure" and "correct" are actually the same thing for you yet.</td></tr>
           </tbody>
         </table>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">Settings</div>
+        <div class="stack" style="gap:12px">
+          <label class="rowg small" style="justify-content:space-between"><span>Test date <span class="xsmall muted">drives the countdown and pace</span></span><input type="date" id="setDate" style="font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:3px;background:var(--ground);color:var(--ink)"></label>
+          <label class="rowg small" style="justify-content:space-between"><span>Sounds <span class="xsmall muted">short blips on correct, combo, level up</span></span><input type="checkbox" id="setSound"></label>
+          <label class="rowg small" style="justify-content:space-between"><span>Vibration <span class="xsmall muted">Android only; iPhone browsers do not expose it</span></span><input type="checkbox" id="setHaptic"></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">Scoring</div>
+        <table class="tbl">
+          <tbody>
+            <tr><td class="small">Correct answer</td><td class="small muted">10 XP · new skill +5 · error repair +10 · boss round +5</td></tr>
+            <tr><td class="small">Called it</td><td class="small muted">+3 when you said <b>certain</b> and were right. A miss after <b>guessing</b> counts as honest too, for quests and the Calibrated badge.</td></tr>
+            <tr><td class="small">Combo</td><td class="small muted">3 in a row ×1.5 · 6 in a row ×2 · 10 in a row ×3. A miss or a skip resets it. Never a penalty — the system is mastery, not survival.</td></tr>
+            <tr><td class="small">Mastery</td><td class="small muted">+50 per skill · +200 when a whole strand reaches 100%</td></tr>
+            <tr><td class="small">Quests</td><td class="small muted">Three a day, 30–60 XP each, same on every device because they are seeded by the date</td></tr>
+            <tr><td class="small">Badges</td><td class="small muted">+100 each · boss round passed +300 · first session of the day +20</td></tr>
+            <tr><td class="small">Levels</td><td class="small muted">Level <i>L</i> starts at 100·(<i>L</i>−1)<sup>1.7</sup> XP — level 5 at 1,055, level 10 at 4,190, level 20 at 14,900. Ranks: Helper, Pre-apprentice (3), Apprentice (6), Journeyman (10), Foreman (15), Master (20).</td></tr>
+          </tbody>
+        </table>
+        <p class="xsmall muted" style="margin:12px 0 0">The diagnostic scores nothing. Boss rounds give no hints, no worked examples and no retries, and draw only from skills you have already mastered in the current focus.</p>
       </div>
 
       <div class="card">
@@ -2711,9 +2795,34 @@ S('V7','Trigonometric equations','trig',['V6'],()=>{
    + SM-2 style spaced review + interleaved session construction.
    ========================================================================= */
 const KEY='benchtest.v2';
-const TARGET_DATE=new Date('2026-09-21T00:00:00');
-const ARRIVE_DATE=new Date('2026-09-15T00:00:00');
 const DAY=86400000;
+/* the test date is whatever the user sets in Method → Settings; nothing is hard-coded */
+function targetDate(){
+  const t=STATE.settings&&STATE.settings.testDate;
+  if(!t) return null;
+  const d=new Date(t+'T00:00:00'); return isNaN(d)?null:d;
+}
+
+/* ---- focus: which strands sessions draw from ----
+   "algebra" is the default track. Picking a strand also pulls in any
+   unmastered prerequisite from outside it, so a narrow focus never stalls. */
+const ALGEBRA_DOMS=['num','poly','eqn','lin','quad','rad','rat','fn'];
+function focusDoms(){
+  const s=STATE.settings||{};
+  if(s.focus==='all') return Object.keys(DOMAINS);
+  if(s.focus==='custom' && Array.isArray(s.doms) && s.doms.length) return s.doms;
+  return ALGEBRA_DOMS;
+}
+let _poolCache=null, _poolKey='';
+function focusPool(){
+  const doms=focusDoms(); const key=doms.join(',');
+  if(_poolCache && _poolKey===key) return _poolCache;
+  const set=new Set();
+  SKILLS.forEach(s=>{ if(doms.includes(s.dom)){ set.add(s.id); ANC[s.id].forEach(a=>set.add(a)); } });
+  _poolCache=set; _poolKey=key; return set;
+}
+const inFocus=id=>focusPool().has(id);
+const FOCUS_SKILLS=()=>SKILLS.filter(s=>inFocus(s.id));
 
 /* ---- prerequisite closure ---- */
 const ANC={}, DESC={};
@@ -2735,7 +2844,21 @@ function blankState(){
   const sk={}; SKILLS.forEach(s=>sk[s.id]=blankSkill());
   return {v:2, created:Date.now(), diag:{done:false, asked:[], n:0}, skills:sk, errors:{},
     log:[], daily:{}, streakDays:0, lastDay:null,
-    settings:{minutes:75, words:false, sessionLen:20}};
+    settings:{minutes:75, words:false, sessionLen:20, focus:'algebra', doms:[], testDate:'', sound:false, haptics:true},
+    game:blankGame()};
+}
+function blankGame(){
+  return {xp:0, badges:{}, bestCombo:0, sessions:0, bosses:0, bossWins:0, questsDone:0,
+          quests:{day:null, items:[]}, honest:0, repairs:0, firstToday:null};
+}
+/* fill in anything an older record lacks, so an upgrade never breaks a saved file */
+function upgradeState(o){
+  o.settings=Object.assign({focus:'algebra', doms:[], testDate:'', sound:false, haptics:true}, o.settings||{});
+  o.game=Object.assign(blankGame(), o.game||{});
+  o.game.quests=o.game.quests||{day:null, items:[]};
+  o.game.badges=o.game.badges||{};
+  SKILLS.forEach(s=>{ if(!o.skills[s.id]) o.skills[s.id]=blankSkill(); });
+  return o;
 }
 let STATE=blankState();
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(STATE)); }catch(e){} }
@@ -2745,8 +2868,7 @@ function load(){
     if(!raw) return false;
     const o=JSON.parse(raw);
     if(!o||o.v!==2) return false;
-    SKILLS.forEach(s=>{ if(!o.skills[s.id]) o.skills[s.id]=blankSkill(); });
-    STATE=o; return true;
+    STATE=upgradeState(o); return true;
   }catch(e){ return false; }
 }
 const S_=id=>STATE.skills[id];
@@ -2850,7 +2972,7 @@ function nextDiagnostic(){
 
 /* ---- frontier: what to learn next (ALEKS "ready to learn") ---- */
 function frontier(){
-  return SKILLS.filter(s=>isReady(s.id))
+  return FOCUS_SKILLS().filter(s=>isReady(s.id))
     .sort((a,b)=>{
       const ao=DESC[a.id].length, bo=DESC[b.id].length;
       if(bo!==ao) return bo-ao;
@@ -2858,11 +2980,11 @@ function frontier(){
     }).map(s=>s.id);
 }
 function dueReviews(){
-  return SKILLS.filter(s=>{const st=S_(s.id); return st.due && st.due<=Date.now() && st.reps>0;})
+  return FOCUS_SKILLS().filter(s=>{const st=S_(s.id); return st.due && st.due<=Date.now() && st.reps>0;})
     .sort((a,b)=>S_(a.id).due-S_(b.id).due).map(s=>s.id);
 }
 function weakSkills(){
-  return SKILLS.filter(s=>{const st=S_(s.id); return st.seen>=2 && st.p<MASTER && st.p>0.05 && SK[s.id].pre.every(isMastered);})
+  return FOCUS_SKILLS().filter(s=>{const st=S_(s.id); return st.seen>=2 && st.p<MASTER && st.p>0.05 && SK[s.id].pre.every(isMastered);})
     .sort((a,b)=>S_(a.id).p-S_(b.id).p).map(s=>s.id);
 }
 
@@ -2873,7 +2995,7 @@ function buildSession(len){
   const due=dueReviews();
   const front=frontier();
   const weak=weakSkills();
-  const mastered=SKILLS.filter(s=>isMastered(s.id)).map(s=>s.id);
+  const mastered=FOCUS_SKILLS().filter(s=>isMastered(s.id)).map(s=>s.id);
   const errFocus=priorityErrorSkills();
 
   const nRev=Math.min(due.length, Math.max(2, Math.round(len*0.25)));
@@ -2925,7 +3047,16 @@ function priorityErrorSkills(){
   return Object.values(STATE.errors)
     .filter(e=>e.n>=2 && Date.now()-e.last < 10*DAY)
     .sort((a,b)=>b.n-a.n).map(e=>e.skill)
-    .filter((v,i,a)=>a.indexOf(v)===i && SK[v] && SK[v].pre.every(isMastered));
+    .filter((v,i,a)=>a.indexOf(v)===i && SK[v] && inFocus(v) && SK[v].pre.every(isMastered));
+}
+/* a boss round: mixed set drawn only from mastered skills in the current focus */
+function buildBoss(len){
+  const mastered=FOCUS_SKILLS().filter(s=>isMastered(s.id)).map(s=>s.id);
+  if(mastered.length<5) return [];
+  const out=[];
+  const bag=shuffle(mastered);
+  for(let i=0;i<len;i++) out.push({id:bag[i%bag.length], kind:'boss'});
+  return interleave(out);
 }
 /* match a wrong response against the misconception fingerprints */
 function diagnose(prob, raw){
@@ -2959,11 +3090,17 @@ function overall(){
   const m=SKILLS.filter(s=>isMastered(s.id)).length;
   return {mastered:m, total:SKILLS.length, pct:Math.round(m/SKILLS.length*100)};
 }
-function daysLeft(d){ return Math.max(0, Math.ceil((d - Date.now())/DAY)); }
+/* same, but only the strands in focus */
+function focusOverall(){
+  const ids=FOCUS_SKILLS();
+  const m=ids.filter(s=>isMastered(s.id)).length;
+  return {mastered:m, total:ids.length, pct:ids.length?Math.round(m/ids.length*100):0};
+}
+function daysLeft(d){ return d? Math.max(0, Math.ceil((d - Date.now())/DAY)) : null; }
 function pace(){
-  const o=overall(), dl=Math.max(1, daysLeft(TARGET_DATE));
+  const o=focusOverall(), td=targetDate(), dl=td? Math.max(1, daysLeft(td)) : null;
   const remaining=o.total-o.mastered;
-  return {remaining, perDay:(remaining/dl), days:dl};
+  return {remaining, perDay: dl? (remaining/dl) : null, days:dl};
 }
 function recentAccuracy(n){
   const l=STATE.log.slice(-(n||40));
@@ -2978,6 +3115,204 @@ function calibration(){
     sure: hi.length? hi.reduce((a,b)=>a+b.ok,0)/hi.length : null, sureN:hi.length,
     unsure: lo.length? lo.reduce((a,b)=>a+b.ok,0)/lo.length : null, unsureN:lo.length
   };
+}
+
+/* =========================================================================
+   PART 5b — GAME LAYER
+   Experience points, ranks, in-session combos, three daily quests, badges
+   and a boss round. Everything is computed locally and stored with the
+   record, so it works with no network. Scoring rules are listed in Method.
+   ========================================================================= */
+const G=()=>STATE.game;
+const RANKS=[[1,'Helper'],[3,'Pre-apprentice'],[6,'Apprentice'],[10,'Journeyman'],[15,'Foreman'],[20,'Master']];
+function xpForLevel(L){ return L<=1?0:Math.round(100*Math.pow(L-1,1.7)); }   // total XP at which level L begins
+function levelOf(xp){ let L=1; while(xpForLevel(L+1)<=xp) L++; return L; }
+function rankOf(L){ let r=RANKS[0][1]; for(const [lv,name] of RANKS){ if(L>=lv) r=name; } return r; }
+function levelInfo(){
+  const xp=G().xp||0, L=levelOf(xp), lo=xpForLevel(L), hi=xpForLevel(L+1);
+  return {xp, L, lo, hi, into:xp-lo, span:hi-lo, pct:Math.round((xp-lo)/(hi-lo)*100), rank:rankOf(L)};
+}
+function comboMult(streak){ return streak>=10?3 : streak>=6?2 : streak>=3?1.5 : 1; }
+
+/* ---- toasts: small cards that slide in under the rail ---- */
+const TOASTQ=[]; let toastBusy=false;
+function toast(kind, title, sub){
+  TOASTQ.push({kind,title,sub}); if(!toastBusy) nextToast();
+}
+function nextToast(){
+  const t=TOASTQ.shift(); if(!t){ toastBusy=false; return; }
+  toastBusy=true;
+  let host=document.getElementById('toasts');
+  if(!host){ host=document.createElement('div'); host.id='toasts'; document.body.appendChild(host); }
+  const el=document.createElement('div');
+  el.className='toast k-'+t.kind;
+  el.innerHTML=`<div class="tt">${esc(t.title)}</div>${t.sub?`<div class="ts">${esc(t.sub)}</div>`:''}`;
+  host.appendChild(el);
+  requestAnimationFrame(()=>el.classList.add('in'));
+  setTimeout(()=>{ el.classList.remove('in'); setTimeout(()=>{ el.remove(); nextToast(); }, 220); }, 1900);
+}
+
+/* ---- sound + haptics (both off by default; toggles in Method → Settings) ---- */
+let AC=null;
+function beep(seq){
+  if(!STATE.settings.sound) return;
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==='suspended') AC.resume();
+    let t=AC.currentTime;
+    seq.forEach(([f,d,type])=>{
+      const o=AC.createOscillator(), g=AC.createGain();
+      o.type=type||'sine'; o.frequency.value=f;
+      g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.18,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+      o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+d+0.02); t+=d*0.85;
+    });
+  }catch(e){}
+}
+const SFX={
+  ok:()=>beep([[660,0.09],[880,0.12]]),
+  combo:()=>beep([[660,0.07],[880,0.07],[1174,0.14]]),
+  no:()=>beep([[220,0.16,'triangle']]),
+  up:()=>beep([[523,0.1],[659,0.1],[784,0.1],[1047,0.22]]),
+  badge:()=>beep([[784,0.08],[1047,0.16]])
+};
+function buzz(ms){ if(STATE.settings.haptics && navigator.vibrate){ try{ navigator.vibrate(ms); }catch(e){} } }
+
+/* ---- XP ---- */
+function awardXP(n, why){
+  if(!n) return;
+  const before=levelOf(G().xp||0);
+  G().xp=(G().xp||0)+n;
+  const after=levelOf(G().xp);
+  if(after>before){
+    toast('up', 'Level '+after+' · '+rankOf(after), why?('from '+why):'');
+    SFX.up(); buzz([30,40,30]);
+  }
+  save();
+}
+/* score one answer; returns {xp, parts[]} for display */
+function scoreAnswer(item, ok, conf, streakAfter){
+  if(!ok) return {xp:0, mult:1, parts:[]};
+  const parts=[]; let base=10;
+  if(item.kind==='new') { base+=5; parts.push('new skill +5'); }
+  if(item.kind==='repair') { base+=10; parts.push('repair +10'); }
+  if(item.kind==='boss') { base+=5; parts.push('boss +5'); }
+  let honest=0;
+  if(conf===5) { honest=3; parts.push('called it +3'); }
+  const mult=comboMult(streakAfter);
+  const xp=Math.round((base+honest)*mult);
+  if(mult>1) parts.push('combo ×'+mult);
+  return {xp, mult, parts};
+}
+
+/* ---- daily quests: three per day, seeded by the date so both devices agree ---- */
+function seeded(str){ let h=2166136261; for(const c of str){ h^=c.charCodeAt(0); h=Math.imul(h,16777619); } return ()=>{ h=Math.imul(h^(h>>>15),2246822507); h=Math.imul(h^(h>>>13),3266489909); return ((h^=h>>>16)>>>0)/4294967296; }; }
+const QUEST_DEFS={
+  correct:   {text:n=>`Get ${n} problems right`, target:()=>12, reward:40},
+  combo:     {text:n=>`Hit a ${n}-combo`, target:()=>5, reward:40},
+  reviews:   {text:()=>'Clear every due review', target:()=>1, reward:50},
+  master:    {text:()=>'Master a new skill', target:()=>1, reward:60},
+  honest:    {text:n=>`Call it right ${n} times (your confidence matched the result)`, target:()=>8, reward:40},
+  session:   {text:()=>'Finish a full session', target:()=>1, reward:30},
+  skill:     {text:(n,q)=>`${n} right on ${SK[q.skill]?SK[q.skill].name:'a weak skill'}`, target:()=>3, reward:50},
+  repair:    {text:()=>'Fix a repeat error: 2 right in a row on its skill', target:()=>2, reward:60}
+};
+function ensureQuests(){
+  const d=todayKey(), q=G().quests;
+  if(q.day===d && q.items.length) return q.items;
+  const rnd=seeded('bt-quests-'+d);
+  const pool=['correct','combo','honest','session','master'];
+  const weak=weakSkills(); const errs=priorityErrorSkills();
+  if(weak.length) pool.push('skill');
+  if(errs.length) pool.push('repair');
+  if(dueReviews().length) pool.push('reviews');
+  const items=[];
+  const used=new Set();
+  while(items.length<3 && used.size<pool.length){
+    const type=pool[Math.floor(rnd()*pool.length)];
+    if(used.has(type)) continue; used.add(type);
+    const def=QUEST_DEFS[type];
+    const it={type, n:0, target:def.target(), done:false, reward:def.reward};
+    if(type==='skill') it.skill=weak[Math.floor(rnd()*weak.length)];
+    if(type==='repair') it.skill=errs[0];
+    items.push(it);
+  }
+  G().quests={day:d, items}; save();
+  return items;
+}
+function questText(q){ return QUEST_DEFS[q.type].text(q.target,q); }
+/* called after every graded answer and at session end */
+function questEvent(ev){
+  const items=ensureQuests(); let completed=[];
+  for(const q of items){
+    if(q.done) continue;
+    const before=q.n;
+    switch(q.type){
+      case 'correct': if(ev.type==='answer'&&ev.ok) q.n++; break;
+      case 'combo':   if(ev.type==='answer') q.n=Math.max(q.n, ev.streak||0); break;
+      case 'honest':  if(ev.type==='answer'&&ev.honest) q.n++; break;
+      case 'session': if(ev.type==='session') q.n++; break;
+      case 'master':  if(ev.type==='answer'&&ev.mastered) q.n++; break;
+      case 'skill':   if(ev.type==='answer'&&ev.id===q.skill) q.n = ev.ok? q.n+1 : q.n; break;
+      case 'repair':  if(ev.type==='answer'&&ev.id===q.skill) q.n = ev.ok? q.n+1 : 0; break;
+      case 'reviews': if(ev.type==='answer'&&ev.kind==='review'&&dueReviews().length===0) q.n=1; break;
+    }
+    if(q.n>=q.target){ q.done=true; completed.push(q); }
+  }
+  for(const q of completed){
+    G().questsDone=(G().questsDone||0)+1;
+    toast('quest', 'Quest done · +'+q.reward+' XP', questText(q));
+    SFX.badge(); buzz(40);
+    awardXP(q.reward, 'a quest');
+  }
+  if(completed.length && items.every(i=>i.done)) { awardBadge('allquests'); }
+  save();
+}
+
+/* ---- badges ---- */
+const BADGES=[
+  {id:'first',     name:'First light',      how:'Master your first skill'},
+  {id:'ten',       name:'Ten up',           how:'Master 10 skills'},
+  {id:'twentyfive',name:'Quarter century',  how:'Master 25 skills'},
+  {id:'combo10',   name:'Hot hands',        how:'A 10-combo in one session'},
+  {id:'perfect',   name:'Clean sheet',      how:'A full session of 12+ with no misses'},
+  {id:'comeback',  name:'Comeback',         how:'Five right in a row straight after a miss'},
+  {id:'streak3',   name:'Three days',       how:'Drill three days running'},
+  {id:'streak7',   name:'One week',         how:'Drill seven days running'},
+  {id:'streak14',  name:'Two weeks',        how:'Drill fourteen days running'},
+  {id:'repair5',   name:'Repair crew',      how:'Get five error-repair problems right'},
+  {id:'honest20',  name:'Calibrated',       how:'Twenty answers where your confidence matched the result'},
+  {id:'allquests', name:'Triple',           how:'Finish all three quests in one day'},
+  {id:'boss',      name:'Boss down',        how:'Pass a boss round'},
+  {id:'boss3',     name:'Boss slayer',      how:'Pass three boss rounds'},
+  ...Object.keys(DOMAINS).map(d=>({id:'dom_'+d, name:DOMAINS[d].name, how:'Master every skill in '+DOMAINS[d].name, dom:d}))
+];
+const BADGE=Object.fromEntries(BADGES.map(b=>[b.id,b]));
+function hasBadge(id){ return !!(G().badges||{})[id]; }
+function awardBadge(id){
+  if(hasBadge(id) || !BADGE[id]) return false;
+  G().badges[id]=Date.now();
+  toast('badge', 'Badge · '+BADGE[id].name, BADGE[id].how);
+  SFX.badge(); buzz([20,30,20]);
+  awardXP(100, 'the '+BADGE[id].name+' badge');
+  return true;
+}
+function checkBadges(ctx){
+  const o=overall();
+  if(o.mastered>=1) awardBadge('first');
+  if(o.mastered>=10) awardBadge('ten');
+  if(o.mastered>=25) awardBadge('twentyfive');
+  if((STATE.streakDays||0)>=3) awardBadge('streak3');
+  if((STATE.streakDays||0)>=7) awardBadge('streak7');
+  if((STATE.streakDays||0)>=14) awardBadge('streak14');
+  if((G().repairs||0)>=5) awardBadge('repair5');
+  if((G().honest||0)>=20) awardBadge('honest20');
+  if((G().bestCombo||0)>=10) awardBadge('combo10');
+  if((G().bossWins||0)>=1) awardBadge('boss');
+  if((G().bossWins||0)>=3) awardBadge('boss3');
+  const ds=domainStats();
+  for(const d in ds){ if(ds[d].pct===100 && !hasBadge('dom_'+d)){ awardBadge('dom_'+d); awardXP(200, DOMAINS[d].name+' cleared'); } }
+  if(ctx&&ctx.comeback) awardBadge('comeback');
+  if(ctx&&ctx.perfect) awardBadge('perfect');
 }
 
 /* =========================================================================
@@ -3051,9 +3386,10 @@ $$('.tab, .bottomnav button').forEach(t=>t.addEventListener('click',()=>setView(
 
 /* ---------------- rail ---------------- */
 function refreshRail(){
-  const o=overall();
-  $('#rDays').textContent=daysLeft(TARGET_DATE);
-  $('#rDays').className='v '+(daysLeft(TARGET_DATE)<10?'warn':'');
+  const o=focusOverall(), li=levelInfo();
+  $('#rLvl').textContent=li.L;
+  $('#rLvl').title=li.rank+' · '+li.xp+' XP';
+  const xb=$('#railXp'); if(xb) xb.style.width=li.pct+'%';
   $('#rMast').textContent=o.mastered+'/'+o.total;
   $('#rStreak').textContent=(STATE.streakDays||0)+'d';
   const a=recentAccuracy(40);
@@ -3065,7 +3401,8 @@ function refreshRail(){
    DRILL CONTROLLER
    ========================================================================= */
 const D={ mode:'idle', queue:[], idx:0, prob:null, conf:null, phase:'ask', t0:0,
-          results:[], sessionErrors:[], newlyMastered:[] };
+          results:[], sessionErrors:[], newlyMastered:[],
+          streak:0, best:0, sinceMiss:-1, xp:0, lastXP:null, boss:false, bossT0:0 };
 
 function drill(html){ $('#drillWrap').innerHTML=html; }
 
@@ -3082,6 +3419,7 @@ function progressDots(){
 /* ---------------- entry screen ---------------- */
 function renderHome(){
   const o=overall();
+  D.mode='idle';
   if(!STATE.diag.done){
     drill(`
       <div class="card stack">
@@ -3097,26 +3435,70 @@ function renderHome(){
     return;
   }
   const f=frontier(), due=dueReviews();
-  const p=pace();
+  const p=pace(), fo=focusOverall(), li=levelInfo();
+  const quests=ensureQuests();
+  const bossReady=FOCUS_SKILLS().filter(s=>isMastered(s.id)).length>=5;
+  const focus=STATE.settings.focus||'algebra';
+  const doms=focusDoms();
   drill(`
     <div class="card stack">
-      <div>
-        <div class="eyebrow">Ready when you are</div>
-        <h2 style="font-size:22px;margin-bottom:8px">${o.mastered} of ${o.total} skills mastered</h2>
-        <div class="bar lg" style="margin:10px 0 4px">${barCells(o.pct,30)}</div>
-        <p class="xsmall muted tnum" style="margin:0">${p.remaining} skills left · ${p.days} days to Sept 21 · ${p.perDay.toFixed(1)} per day to finish on time</p>
+      <div class="levelhead">
+        <div>
+          <div class="eyebrow">Level ${li.L} · ${esc(li.rank)}</div>
+          <h2 style="font-size:22px;margin-bottom:2px">${fo.mastered} of ${fo.total} skills mastered</h2>
+          <p class="xsmall muted tnum" style="margin:0">${focus==='all'?'everything':focus==='custom'?'custom focus':'algebra track'} · ${o.mastered}/${o.total} overall</p>
+        </div>
+        <div class="ring tnum" style="--pct:${li.pct}"><span>${li.pct}%</span></div>
       </div>
+      <div><div class="xpbar"><i style="width:${li.pct}%"></i></div>
+        <div class="xsmall muted tnum" style="display:flex;justify-content:space-between;margin-top:4px"><span>${li.xp} XP</span><span>${li.span-li.into} to level ${li.L+1}</span></div></div>
       <div class="rowg">
         <div class="chip${due.length?' rev':''}">${due.length} review${due.length===1?'':'s'} due</div>
         <div class="chip${f.length?' hot':''}">${f.length} ready to learn</div>
+        <div class="chip">${STATE.streakDays||0}-day streak</div>
+        ${p.days!=null?`<div class="chip">${p.days} days to the test</div>`:''}
       </div>
       ${f.length?`<p class="small muted" style="margin:0">Next up: <b>${esc(SK[f[0]].name)}</b>${f[1]?`, then ${esc(SK[f[1]].name)}`:''}.</p>`:''}
       <div class="rowg">
         <button class="btn primary" id="btnGo">Start a session · ${STATE.settings.sessionLen} problems</button>
         <label class="xsmall muted">length <input type="number" id="lenIn" min="6" max="40" value="${STATE.settings.sessionLen}"></label>
       </div>
-    </div>`);
+      <div class="rowg">
+        <button class="btn${bossReady?'':' ghost'}" id="btnBoss" ${bossReady?'':'disabled'}>Boss round · ${BOSS_LEN} mixed, no hints</button>
+        <span class="xsmall muted">${bossReady?'Pass '+BOSS_PASS+' of '+BOSS_LEN+' for +300 XP':'needs 5 mastered skills in focus'}</span>
+      </div>
+    </div>
+
+    <div class="card stack" style="margin-top:12px">
+      <div class="sect-h" style="margin:0"><h2 style="font-size:15px">Today's quests</h2><span class="xsmall muted">${quests.filter(q=>q.done).length}/3 · reset at midnight</span></div>
+      ${questsHTML(quests)}
+    </div>
+
+    <details class="sk" style="margin-top:12px"><summary>Focus<span class="xsmall muted">${doms.map(d=>DOMAINS[d].name).join(' · ')}</span></summary>
+      <div class="stack" style="padding-top:4px">
+        <div class="rowg">
+          <button class="btn sm${focus==='algebra'?' primary':''}" data-focus="algebra">Algebra</button>
+          <button class="btn sm${focus==='all'?' primary':''}" data-focus="all">Everything</button>
+          <button class="btn sm${focus==='custom'?' primary':''}" data-focus="custom">Custom</button>
+        </div>
+        <p class="xsmall muted" style="margin:0">Algebra = real numbers, exponents and polynomials, equations, lines and systems, quadratics, radicals, rational expressions, functions. A narrower pick still pulls in any prerequisite it needs.</p>
+        <div class="rowg" id="domPick" style="${focus==='custom'?'':'display:none'}">
+          ${Object.keys(DOMAINS).map(d=>`<label class="chip pick${(STATE.settings.doms||[]).includes(d)?' hot':''}"><input type="checkbox" value="${d}" ${(STATE.settings.doms||[]).includes(d)?'checked':''}> ${esc(DOMAINS[d].name)}</label>`).join('')}
+        </div>
+      </div>
+    </details>`);
   $('#btnGo').onclick=()=>{ STATE.settings.sessionLen=Math.max(6,Math.min(40,+$('#lenIn').value||16)); save(); startSession(); };
+  $('#btnBoss').onclick=startBoss;
+  $$('[data-focus]').forEach(b=>b.onclick=()=>{
+    STATE.settings.focus=b.dataset.focus;
+    if(b.dataset.focus==='custom' && !(STATE.settings.doms||[]).length) STATE.settings.doms=ALGEBRA_DOMS.slice();
+    save(); refreshRail(); renderHome(); $('details.sk').open=true;
+  });
+  $$('#domPick input').forEach(c=>c.onchange=()=>{
+    const picked=$$('#domPick input:checked').map(x=>x.value);
+    if(!picked.length){ c.checked=true; return; }
+    STATE.settings.doms=picked; save(); refreshRail(); renderHome(); $('details.sk').open=true;
+  });
 }
 function barCells(pct,n){
   n=n||18; const full=Math.round(pct/100*n);
@@ -3132,10 +3514,23 @@ function startDiagnostic(){
 }
 
 /* ---------------- session ---------------- */
+function resetRun(){
+  D.idx=0; D.results=[]; D.sessionErrors=[]; D.newlyMastered=[];
+  D.streak=0; D.best=0; D.sinceMiss=-1; D.xp=0; D.lastXP=null; D.boss=false;
+}
 function startSession(){
-  D.mode='session'; D.idx=0; D.results=[]; D.sessionErrors=[]; D.newlyMastered=[];
+  D.mode='session'; resetRun();
   D.queue=buildSession(STATE.settings.sessionLen);
-  if(!D.queue.length){ drill('<div class="card"><p class="small">Nothing is unlocked yet. Run the diagnostic first.</p></div>'); return; }
+  if(!D.queue.length){ drill('<div class="card"><p class="small">Nothing is unlocked in this focus yet. Run the diagnostic, or widen the focus on the home screen.</p></div>'); return; }
+  ensureQuests();
+  nextItem();
+}
+const BOSS_LEN=12, BOSS_PASS=10;
+function startBoss(){
+  D.mode='session'; resetRun(); D.boss=true; D.bossT0=Date.now();
+  D.queue=buildBoss(BOSS_LEN);
+  if(!D.queue.length){ drill('<div class="card"><p class="small">A boss round needs at least five mastered skills in the current focus.</p></div>'); return; }
+  G().bosses=(G().bosses||0)+1; save();
   nextItem();
 }
 
@@ -3151,7 +3546,7 @@ function nextItem(){
   const item=D.queue[D.idx];
   D.prob=safeGen(item.id);
   D.conf=null; D.t0=Date.now();
-  const needExample = D.mode==='session' && !S_(item.id).intro && item.kind!=='review';
+  const needExample = D.mode==='session' && !D.boss && !S_(item.id).intro && item.kind!=='review';
   if(needExample){ renderExample(item); } else { renderAsk(item); }
 }
 function safeGen(id){
@@ -3185,12 +3580,16 @@ function renderExample(item){
 
 function stageHead(item,extra){
   const kindLabel={diagnostic:'diagnostic', review:'spaced review', new:'new skill', repair:'error repair',
-                   practice:'weak spot', cumulative:'cumulative', retry:'try again'}[item.kind]||item.kind;
-  const cls = item.kind==='review'?'rev':(item.kind==='new'||item.kind==='repair')?'hot':'';
+                   practice:'weak spot', cumulative:'cumulative', retry:'try again', boss:'boss round'}[item.kind]||item.kind;
+  const cls = item.kind==='review'?'rev':(item.kind==='new'||item.kind==='repair')?'hot':item.kind==='boss'?'boss':'';
   const n = D.mode==='diag' ? `${D.idx+1} / ${DIAG_MAX}` : `${D.idx+1} / ${D.queue.length}`;
+  const mult=comboMult(D.streak);
+  const combo = (D.mode==='session' && D.streak>=2)
+    ? `<span class="chip combo${mult>1?' lit':''}">${D.streak} in a row${mult>1?' · ×'+mult:''}</span>` : '';
   return `<div class="stage" id="stage"><div class="stage-head">
       <span class="chip ${cls}">${esc(kindLabel)}</span>
       <span class="chip">${esc(DOMAINS[SK[item.id].dom].name)}</span>
+      ${combo}
       <span class="xsmall muted" style="margin-left:auto" title="${esc(SK[item.id].name)}">${esc(SK[item.id].name)}</span>
       <span class="xsmall muted tnum">${n}</span>
     </div>`;
@@ -3199,7 +3598,7 @@ function stageHead(item,extra){
 /* ---------------- the question ---------------- */
 function renderAsk(item){
   const p=D.prob;
-  const showTip = D.mode==='session' && S_(item.id).seen<2 && item.kind!=='review';
+  const showTip = D.mode==='session' && !D.boss && S_(item.id).seen<2 && item.kind!=='review';
   drill(`
     ${stageHead(item)}
     <div class="stage-body">
@@ -3254,8 +3653,10 @@ function submit(item, raw, skipped){
   const ok=!!res.ok;
   const ms=Date.now()-D.t0;
   const wasMastered=isMastered(item.id);
-  record(item.id, ok, D.conf==null?3:D.conf, ms);
-  if(!wasMastered && isMastered(item.id)) D.newlyMastered.push(item.id);
+  const conf = D.conf==null?3:D.conf;
+  record(item.id, ok, conf, ms);
+  const justMastered = !wasMastered && isMastered(item.id);
+  if(justMastered) D.newlyMastered.push(item.id);
   D.results[D.idx]=ok?1:0;
   D.phase='feedback';
 
@@ -3264,6 +3665,27 @@ function submit(item, raw, skipped){
   if(!ok && !skipped && res.unsimplified) m = m||{name:'Answer left unsimplified', fix:'The value is right but the fraction is not in lowest terms. Divide top and bottom by their greatest common factor.'};
   if(!ok && !skipped && res.notSimplifiedRadical) m = m||{name:'Radical not fully simplified', fix:'A perfect-square factor is still trapped under the root. Pull it out.'};
   if(!ok && !skipped && res.radicalInDenominator) m = m||{name:'Radical left in the denominator', fix:'Multiply the numerator and the denominator by that radical to clear it.'};
+
+  /* ---- game layer: only during sessions, never during the diagnostic ---- */
+  D.lastXP=null;
+  if(D.mode==='session'){
+    if(ok){ D.streak++; if(D.sinceMiss>=0) D.sinceMiss++; }
+    else { D.streak=0; D.sinceMiss=0; }
+    D.best=Math.max(D.best, D.streak);
+    G().bestCombo=Math.max(G().bestCombo||0, D.streak);
+    const honest = (conf===5 && ok) || (conf===1 && !ok && !skipped);
+    if(honest) G().honest=(G().honest||0)+1;
+    if(ok && item.kind==='repair') G().repairs=(G().repairs||0)+1;
+    const sc=scoreAnswer(item, ok, conf, D.streak);
+    D.lastXP=sc; D.xp+=sc.xp;
+    if(ok){ if(sc.mult>1){ SFX.combo(); buzz([15,30,15]); } else { SFX.ok(); buzz(15); } }
+    else { SFX.no(); buzz(60); }
+    awardXP(sc.xp);
+    if(justMastered){ awardXP(50, 'mastering '+SK[item.id].name); toast('master', 'Mastered · '+SK[item.id].name, '+50 XP'); }
+    questEvent({type:'answer', ok, id:item.id, kind:item.kind, streak:D.streak, honest, mastered:justMastered});
+    checkBadges({comeback: D.sinceMiss>=5});
+    save();
+  }
 
   renderFeedback(item, ok, skipped, m, raw);
 }
@@ -3324,12 +3746,16 @@ function stepsHTML(steps){
 function renderFeedback(item, ok, skipped, m, raw){
   const p=D.prob;
   const last = D.mode==='diag' ? (D.idx+1>=DIAG_MAX) : (D.idx+1>=D.queue.length);
-  const repairing = !ok && D.mode==='session';
+  const repairing = !ok && D.mode==='session' && !D.boss;
+  const sc=D.lastXP;
+  const xpTag = (sc && ok) ? `<span class="xpgain${sc.mult>1?' big':''}">+${sc.xp} XP${sc.parts.length?'<small>'+esc(sc.parts.join(' · '))+'</small>':''}</span>` : '';
+  const missTag = (D.mode==='session' && !ok && D.best>=3) ? `<span class="xsmall" style="opacity:.8">combo reset</span>` : '';
   drill(`
     ${stageHead(item)}
     <div class="stage-body">
       <div class="verdict ${ok?'ok':'no'}">
         <span>${ok?'Correct':skipped?'Skipped':'Not right'}</span>
+        ${xpTag}${missTag}
         ${!ok?`<span class="ansOut">${mathHTML(correctTex(p.ans))}</span>`:''}
       </div>
       ${p.q?`<div class="mathbig" style="font-size:22px;padding:0 0 14px">${mathHTML(p.q)}</div>`:''}
@@ -3389,25 +3815,67 @@ function finishSession(){
   const errs=[...new Set(D.sessionErrors)];
   const nm=[...new Set(D.newlyMastered)];
   const due=dueReviews().length;
+  const badgesBefore=Object.keys(G().badges||{}).length;
+  const xpBefore=G().xp;
+  let bossLine='';
+  if(D.boss){
+    const passed = ok>=BOSS_PASS;
+    const secs=Math.round((Date.now()-D.bossT0)/1000);
+    if(passed){ G().bossWins=(G().bossWins||0)+1; awardXP(300, 'a boss round'); }
+    bossLine=`<div class="verdict ${passed?'ok':'no'}" style="margin:0"><span>${passed?'Boss down · +300 XP':'Boss stands — '+BOSS_PASS+' of '+BOSS_LEN+' needed'}</span><span class="xsmall tnum" style="margin-left:auto">${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}</span></div>`;
+  }else{
+    G().sessions=(G().sessions||0)+1;
+    const d=todayKey();
+    if(G().firstToday!==d){ G().firstToday=d; awardXP(20, 'first session of the day'); }
+    questEvent({type:'session'});
+  }
+  checkBadges({perfect: !D.boss && n>=12 && ok===n});
+  save();
+  const newBadges=Object.entries(G().badges||{}).slice(badgesBefore).map(([id])=>BADGE[id]).filter(Boolean);
+  const earned=D.xp + (G().xp-xpBefore);
+  const li=levelInfo();
+  const quests=ensureQuests();
+  const p=pace();
   drill(`
     <div class="card stack">
       <div>
-        <div class="eyebrow">Session complete</div>
+        <div class="eyebrow">${D.boss?'Boss round':'Session complete'}</div>
         <h2 style="font-size:22px;margin-bottom:6px">${ok} of ${n} correct</h2>
         <div class="bar lg" style="margin:10px 0">${barCells(Math.round(ok/Math.max(1,n)*100),24)}</div>
       </div>
+      ${bossLine}
+      <div class="gamerow">
+        <div class="gstat"><span class="k">xp earned</span><span class="v tnum">+${earned}</span></div>
+        <div class="gstat"><span class="k">best combo</span><span class="v tnum">${D.best}</span></div>
+        <div class="gstat"><span class="k">level</span><span class="v tnum">${li.L}</span></div>
+      </div>
+      <div><div class="xsmall muted" style="display:flex;justify-content:space-between"><span>${esc(li.rank)}</span><span class="tnum">${li.into} / ${li.span} to level ${li.L+1}</span></div>
+        <div class="xpbar"><i style="width:${li.pct}%"></i></div></div>
+      ${newBadges.length?`<div><div class="eyebrow">New badges</div><div class="badges">${newBadges.map(b=>badgeHTML(b,true)).join('')}</div></div>`:''}
       ${nm.length?`<div><div class="eyebrow">Newly mastered</div>${nm.map(id=>`<div class="skl"><span class="code">${id}</span><span>${esc(SK[id].name)}</span><span></span><span class="st mastered">mastered</span></div>`).join('')}</div>`:''}
+      <div><div class="eyebrow">Today's quests</div>${questsHTML(quests)}</div>
       ${errs.length?`<div><div class="eyebrow">Error patterns that showed up</div>${errs.map(e=>`<div class="errbox" style="margin:8px 0"><b>${esc(e)}</b>${esc((STATE.errors[e]||{}).fix||'')}</div>`).join('')}</div>`
         :'<p class="small muted" style="margin:0">No recognisable error pattern this session.</p>'}
-      <p class="xsmall muted tnum" style="margin:0">${due} review${due===1?'':'s'} waiting · ${pace().remaining} skills to go · ${daysLeft(TARGET_DATE)} days to Sept 21</p>
+      <p class="xsmall muted tnum" style="margin:0">${due} review${due===1?'':'s'} waiting · ${p.remaining} skills to go in this focus${p.days!=null?' · '+p.days+' days to the test':''}</p>
       <div class="rowg">
         <button class="btn primary" id="btnAgain">Another session</button>
-        <button class="btn" id="btnMap">See the map</button>
+        <button class="btn" id="btnHome">Home</button>
       </div>
     </div>`);
   $('#btnAgain').onclick=startSession;
-  $('#btnMap').onclick=()=>setView('map');
+  $('#btnHome').onclick=renderHome;
   refreshRail();
+}
+function questsHTML(items){
+  return `<div class="quests">${items.map(q=>`
+    <div class="quest${q.done?' done':''}">
+      <span class="qk">${q.done?'✓':''}</span>
+      <span class="qt">${esc(questText(q))}<div class="qbar"><i style="width:${Math.min(100,Math.round(q.n/q.target*100))}%"></i></div></span>
+      <span class="qr tnum">${q.done?'done':Math.min(q.n,q.target)+'/'+q.target}<small>+${q.reward}</small></span>
+    </div>`).join('')}</div>`;
+}
+function badgeHTML(b, lit){
+  return `<div class="badge${lit?' lit':''}" title="${esc(b.how)}"><span class="bi">${lit?'★':'☆'}</span><span class="bn">${esc(b.name)}</span><span class="bh">${esc(b.how)}</span></div>`;
 }
 
 /* =========================================================================
@@ -3445,32 +3913,45 @@ function renderMap(){
    PLAN VIEW
    ========================================================================= */
 function renderPlan(){
-  const p=pace(), o=overall();
-  const dTarget=daysLeft(TARGET_DATE), dArrive=daysLeft(ARRIVE_DATE);
+  const p=pace(), o=focusOverall(), li=levelInfo();
   const perDayNeeded=p.perDay;
   const last7=Object.entries(STATE.daily).slice(-7);
   const rate7 = last7.length? last7.reduce((a,[,v])=>a+v.n,0)/last7.length : 0;
   const cal=calibration();
   const errs=Object.entries(STATE.errors).sort((a,b)=>b[1].n-a[1].n).slice(0,8);
-  const onTrack = perDayNeeded<=2.2;
+  const onTrack = perDayNeeded==null || perDayNeeded<=2.2;
+  const earned=BADGES.filter(b=>hasBadge(b.id)), locked=BADGES.filter(b=>!hasBadge(b.id));
+  const quests=ensureQuests();
 
   $('#planWrap').innerHTML=`
     <div class="grid">
-      <div class="dom"><div class="row"><h3>Days to class</h3><span class="pct tnum">${dTarget}</span></div>
-        <span class="xsmall muted">Sept 21 · classes begin</span></div>
-      <div class="dom"><div class="row"><h3>Days to Portland</h3><span class="pct tnum">${dArrive}</span></div>
-        <span class="xsmall muted">Sept 15 · you land</span></div>
+      <div class="dom"><div class="row"><h3>Level ${li.L}</h3><span class="pct tnum">${li.xp}</span></div>
+        <div class="xpbar"><i style="width:${li.pct}%"></i></div>
+        <span class="xsmall muted">${esc(li.rank)} · ${li.span-li.into} XP to level ${li.L+1}</span></div>
+      <div class="dom"><div class="row"><h3>${p.days!=null?'Days to the test':'Test date'}</h3><span class="pct tnum">${p.days!=null?p.days:'—'}</span></div>
+        <span class="xsmall muted">${p.days!=null?esc(STATE.settings.testDate):'not set · Method → Settings'}</span></div>
       <div class="dom"><div class="row"><h3>Skills left</h3><span class="pct tnum">${p.remaining}</span></div>
-        <span class="xsmall muted">of ${o.total} total</span></div>
-      <div class="dom"><div class="row"><h3>Pace needed</h3><span class="pct tnum" style="color:${onTrack?'var(--good)':'var(--signal)'}">${perDayNeeded.toFixed(1)}</span></div>
+        <span class="xsmall muted">of ${o.total} in focus</span></div>
+      <div class="dom"><div class="row"><h3>Pace needed</h3><span class="pct tnum" style="color:${onTrack?'var(--good)':'var(--signal)'}">${perDayNeeded==null?'—':perDayNeeded.toFixed(1)}</span></div>
         <span class="xsmall muted">new skills mastered per day</span></div>
+      <div class="dom"><div class="row"><h3>Best combo</h3><span class="pct tnum">${G().bestCombo||0}</span></div>
+        <span class="xsmall muted">${G().sessions||0} sessions · ${G().bossWins||0}/${G().bosses||0} boss rounds won</span></div>
+      <div class="dom"><div class="row"><h3>Quests done</h3><span class="pct tnum">${G().questsDone||0}</span></div>
+        <span class="xsmall muted">${quests.filter(q=>q.done).length} of 3 today</span></div>
+    </div>
+
+    <div class="card">
+      <div class="eyebrow">Badges · ${earned.length} of ${BADGES.length}</div>
+      <div class="badges">${earned.map(b=>badgeHTML(b,true)).join('')}${locked.map(b=>badgeHTML(b,false)).join('')}</div>
     </div>
 
     <div class="card">
       <div class="eyebrow">Reading the pace number</div>
-      <p class="small" style="margin:0 0 10px">${onTrack
+      <p class="small" style="margin:0 0 10px">${perDayNeeded==null
+        ? 'Set your test date in Method → Settings and this turns into a per-day pace.'
+        : onTrack
         ? `At ${perDayNeeded.toFixed(1)} skills a day you are inside a normal 60–90 minute study block. Two sessions — one in the morning on new material, one at night that is mostly spaced review — will clear it.`
-        : `${perDayNeeded.toFixed(1)} skills a day is above what a single session absorbs. Two options: add a second session, or accept that the trigonometry and logarithm strands land after the placement test and aim the remaining days at the core MTH 95 path — real numbers, equations, lines, polynomials, factoring, quadratics, radicals, rationals.`}</p>
+        : `${perDayNeeded.toFixed(1)} skills a day is above what a single session absorbs. Two options: add a second session, or narrow the focus to the strands the test actually asks for.`}</p>
       <p class="xsmall muted" style="margin:0">Average over your last ${last7.length||0} active day${last7.length===1?'':'s'}: ${rate7.toFixed(0)} problems per day.</p>
     </div>
 
@@ -3502,7 +3983,7 @@ function renderPlan(){
         <tr><td class="small"><b>Morning · 40 min</b></td><td class="small muted">Session with new material. Worked example, then your turn, interleaved with whatever is due.</td></tr>
         <tr><td class="small"><b>Evening · 25 min</b></td><td class="small muted">Second session. Mostly spaced review and cumulative mix — this is the one that makes yesterday stick.</td></tr>
         <tr><td class="small"><b>Every miss</b></td><td class="small muted">Read the one-operation-per-line rewrite before pressing on. The repeat problem comes right after.</td></tr>
-        <tr><td class="small"><b>Sept 15–20</b></td><td class="small muted">Stop learning new skills. Pure review and full-length mixed sets at placement length.</td></tr>
+        <tr><td class="small"><b>Last week before the test</b></td><td class="small muted">Stop learning new skills. Pure review and boss rounds — mixed sets with no hints, the way the test asks.</td></tr>
       </tbody></table>
     </div>`;
 }
@@ -3567,7 +4048,7 @@ window.addEventListener('resize',()=>{ if(D.prob&&D.prob.draw&&$('#plot')){ try{
    PART 8 — DEVICE LAYER
    Phone input, home-screen install, and cross-device sync.
    ========================================================================= */
-const BUILD='14bd4c9 · 2026-08-28';
+const BUILD='game-1 · 2026-12-24';
 const isTouch=()=>window.matchMedia('(hover: none)').matches || 'ontouchstart' in window;
 const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
 const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
@@ -3811,7 +4292,18 @@ function mergeState(local, remote){
   out.log=log.slice(-3000);
   out.settings=((remote.mtime||0)>(local.mtime||0))?remote.settings:local.settings;
   out.mtime=Math.max(local.mtime||0, remote.mtime||0);
-  return out;
+  /* game record: counters take the larger, badges union, quests from whichever day is newer */
+  const ga=local.game||blankGame(), gb=remote.game||blankGame();
+  out.game=Object.assign(blankGame(), {
+    xp:Math.max(ga.xp||0, gb.xp||0), bestCombo:Math.max(ga.bestCombo||0, gb.bestCombo||0),
+    sessions:Math.max(ga.sessions||0, gb.sessions||0), bosses:Math.max(ga.bosses||0, gb.bosses||0),
+    bossWins:Math.max(ga.bossWins||0, gb.bossWins||0), questsDone:Math.max(ga.questsDone||0, gb.questsDone||0),
+    honest:Math.max(ga.honest||0, gb.honest||0), repairs:Math.max(ga.repairs||0, gb.repairs||0),
+    firstToday:((ga.firstToday||'')>(gb.firstToday||''))?ga.firstToday:gb.firstToday,
+    badges:Object.assign({}, gb.badges||{}, ga.badges||{}),
+    quests:(((ga.quests||{}).day||'')>=((gb.quests||{}).day||''))?(ga.quests||{day:null,items:[]}):(gb.quests||{day:null,items:[]})
+  });
+  return upgradeState(out);
 }
 async function initArtifact(){
   try{ ART = (typeof claude!=='undefined' && claude.use) ? await claude.use('artifact') : null; }
@@ -3875,6 +4367,11 @@ async function doSync(){
   const br=$('#btnRefresh'); if(br) br.onclick=()=>location.reload();
   const bs=$('#btnSync'); if(bs) bs.onclick=doSync;
   const bi=$('#btnInstallHelp'); if(bi) bi.onclick=()=>{ try{localStorage.removeItem('bt.installdismissed');}catch(e){} setView('drill'); renderInstall(true); };
+  /* settings card */
+  const sd=$('#setDate'), ss=$('#setSound'), sh=$('#setHaptic');
+  if(sd){ sd.value=STATE.settings.testDate||''; sd.onchange=()=>{ STATE.settings.testDate=sd.value||''; save(); refreshRail(); if(D.mode==='idle') renderHome(); }; }
+  if(ss){ ss.checked=!!STATE.settings.sound; ss.onchange=()=>{ STATE.settings.sound=ss.checked; save(); if(ss.checked) SFX.ok(); }; }
+  if(sh){ sh.checked=STATE.settings.haptics!==false; sh.onchange=()=>{ STATE.settings.haptics=sh.checked; save(); if(sh.checked) buzz(20); }; }
 })();
 
 /* =========================================================================
