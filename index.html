@@ -440,6 +440,36 @@ body{overscroll-behavior-y:contain}
   .mathbig{font-size:20px}
   .stage-head span:nth-child(2){display:none}
 }
+/* ---- test prep ---- */
+.mopts{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.mopt{display:flex;align-items:center;gap:12px;text-align:left;border:1.5px solid var(--line);background:var(--panel-2);border-radius:5px;padding:10px 12px;cursor:pointer;min-height:50px}
+.mopt .ol{font-family:var(--f-mono);font-size:12px;font-weight:600;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;flex:none;color:var(--ink-2)}
+.mopt .ov{font-family:var(--f-math);font-size:20px;overflow-x:auto}
+.mopt .ov>div{display:inline}
+.mopt.sel{border-color:var(--accent);background:var(--accent-wash)}
+.mopt.sel .ol{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.mkgrid{display:grid;grid-template-columns:repeat(11,1fr);gap:4px;margin-top:12px}
+.mkgrid button{font-family:var(--f-mono);font-size:11px;min-height:30px;border:1px solid var(--line);background:var(--panel);border-radius:3px;color:var(--ink-3);cursor:pointer;padding:0}
+.mkgrid button.a{background:var(--accent-wash);border-color:var(--accent);color:var(--accent-ink)}
+.mkgrid button.cur{outline:2px solid var(--signal);outline-offset:-1px}
+.mockclock{font-family:var(--f-mono);font-size:15px;font-weight:600}
+.mockclock.warn{color:var(--crit)}
+.mkrev{border:1px solid var(--line-soft);border-left:3px solid var(--good);border-radius:3px;padding:10px 12px}
+.mkrev.no{border-left-color:var(--crit)}
+.learn{display:flex;flex-direction:column;gap:12px}
+.learn .lsec p{margin:0;font-size:14px;line-height:1.55}
+.learn .lsec ul{margin:0;padding-left:18px;font-size:14px;line-height:1.55}
+.learn .lsec li{margin-bottom:5px}
+.learn .lsec .eyebrow{margin-bottom:3px}
+.learn .trap{border-left:3px solid var(--signal);padding-left:10px}
+.learn .m{font-family:var(--f-math);font-style:italic}
+.learnrow{padding:10px 12px 6px;background:var(--panel-2);border-bottom:1px solid var(--line-soft)}
+.fcard{border:1.5px solid var(--accent);background:var(--accent-wash);border-radius:6px;padding:26px 16px;min-height:150px;display:flex;flex-direction:column;justify-content:center;cursor:pointer}
+.fcard .prompt{font-size:18px;font-weight:600;color:var(--ink)}
+table.mtab{margin:0 auto;border-collapse:collapse;font-size:.8em}
+table.mtab td{padding:3px 16px;border-bottom:1px solid var(--line-soft);text-align:center}
+table.mtab td:first-child{border-right:1px solid var(--line)}
+table.mtab td.h{font-weight:600;border-bottom:1.5px solid var(--ink-3)}
 /* =====================================================================
    GAME LAYER — xp, combos, quests, badges, toasts
    ===================================================================== */
@@ -658,6 +688,7 @@ label.chip.pick input{margin:0}
   <button data-view="how">
     <svg viewBox="0 0 24 24"><path d="M4 5h10a3 3 0 0 1 3 3v11a2 2 0 0 0-2-2H4z"/><path d="M20 5h-3a3 3 0 0 0-3 3v11a2 2 0 0 1 2-2h4z"/></svg>Method</button>
 </nav>
+<script src="learn.js"></script>
 <script>
 /* =========================================================================
    PART 1 — MATH TYPESETTING (dependency-free LaTeX subset)
@@ -2789,6 +2820,75 @@ S('V7','Trigonometric equations','trig',['V6'],()=>{
     mis:[{val:c.sols[0],name:'Only one solution given',fix:'On a full revolution each ratio value is hit twice. Find both.'}],
     tip:'Find the reference angle first, then place it in the two quadrants where that function has the right sign.'};
 });
+
+/* ==================== TEST-SPECIFIC: SERIES AND TABLES ==================== */
+
+S('N15','Number series','num',['N1'],()=>{
+  const kind=pick(['arith','arith','geo','diff2','alt','sq','fib']);
+  let seq=[], note='', nextV, steps=[];
+  const showDiffs=(s)=>s.slice(1).map((v,i)=>v-s[i]);
+  if(kind==='arith'){
+    const a=ri(-12,20), d=rnz(-9,9); seq=[0,1,2,3,4].map(i=>a+i*d); nextV=a+5*d;
+    note='Same amount added each time: a common difference of '+d+'.';
+    steps=[st(seq.join(',\\;')+',\\;?','Start.'), st('\\text{differences: }'+showDiffs(seq).join(',\\;'),'Subtract each term from the next. They are all '+d+'.'), st(seq[4]+' '+(d<0?'-':'+')+' '+Math.abs(d)+' = '+nextV,'Add the difference once more.')];
+  }else if(kind==='geo'){
+    const a=pick([1,2,3,4,5]), r=pick([2,3,-2,4]); seq=[0,1,2,3].map(i=>a*Math.pow(r,i)); nextV=a*Math.pow(r,4);
+    note='Each term is multiplied by the same number: a ratio of '+r+'.';
+    steps=[st(seq.join(',\\;')+',\\;?','Start.'), st('\\text{ratios: }'+seq.slice(1).map((v,i)=>v/seq[i]).join(',\\;'),'Divide each term by the one before. Constant ratio of '+r+'.'), st(seq[3]+' \\cdot '+pn(r)+' = '+nextV,'Multiply once more.')];
+  }else if(kind==='diff2'){
+    const a=ri(1,10), d=ri(1,5), dd=ri(1,4); seq=[a]; let cur=a, step=d; for(let i=0;i<4;i++){ cur+=step; seq.push(cur); step+=dd; } nextV=cur+step;
+    note='The differences themselves grow by a constant: a second difference of '+dd+'.';
+    const d1=showDiffs(seq);
+    steps=[st(seq.join(',\\;')+',\\;?','Start.'), st('\\text{differences: }'+d1.join(',\\;'),'First differences are not constant.'), st('\\text{second differences: }'+showDiffs(d1).join(',\\;'),'But the differences of the differences are: '+dd+'.'), st('\\text{next difference} = '+d1[d1.length-1]+' + '+dd+' = '+(d1[d1.length-1]+dd),'Extend the difference row.'), st(seq[seq.length-1]+' + '+(d1[d1.length-1]+dd)+' = '+nextV,'Add it to the last term.')];
+  }else if(kind==='alt'){
+    const a=ri(1,15), p=ri(2,9), m=ri(1,5); seq=[a]; for(let i=0;i<5;i++) seq.push(i%2===0? seq[i]+p : seq[i]-m); nextV = 5%2===0? seq[5]+p : seq[5]-m;
+    note='Two rules alternate: +'+p+' then −'+m+'.';
+    steps=[st(seq.join(',\\;')+',\\;?','Start.'), st('\\text{differences: }'+showDiffs(seq).join(',\\;'),'The differences alternate between two values. Read every other one.'), st(seq[5]+(5%2===0?' + '+p:' - '+m)+' = '+nextV,'Apply whichever rule is next in the alternation.')];
+  }else if(kind==='sq'){
+    const k=ri(-5,9), s0=ri(1,4); seq=[0,1,2,3,4].map(i=>(s0+i)*(s0+i)+k); nextV=(s0+5)*(s0+5)+k;
+    note='Perfect squares shifted by '+k+'.';
+    steps=[st(seq.join(',\\;')+',\\;?','Start.'), st('\\text{differences: }'+showDiffs(seq).join(',\\;'),'Consecutive odd numbers — the fingerprint of squares.'), st(seq.map((v,i)=>(s0+i)+'^{2}'+cont(k,'')).join(',\\;'),'Each term is a square plus '+k+'.'), st((s0+5)+'^{2}'+cont(k,'')+' = '+nextV,'Next square, same shift.')];
+  }else{
+    const a=ri(1,5), b=ri(1,6); seq=[a,b]; for(let i=0;i<4;i++) seq.push(seq[i]+seq[i+1]); nextV=seq[4]+seq[5];
+    note='Each term is the sum of the two before it.';
+    steps=[st(seq.join(',\\;')+',\\;?','Start.'), st(seq[2]+' = '+seq[0]+' + '+seq[1]+',\\; '+seq[3]+' = '+seq[1]+' + '+seq[2],'Check: does each term equal the sum of the previous two? Yes.'), st(seq[4]+' + '+seq[5]+' = '+nextV,'Add the last two.')];
+  }
+  const d1=showDiffs(seq);
+  return {ask:'What number comes next?', q:seq.join(',\\;\\;')+',\\;\\;?', ans:{k:'num',v:nextV}, steps,
+    mis:[{val:seq[seq.length-1]+d1[d1.length-1],name:'Repeated the last difference',fix:'Check whether the differences are constant before reusing the last one. '+note},
+         {val:seq[seq.length-1]+(d1[0]||1),name:'Used the first difference',fix:'The gap is changing. Write out all the differences in a row and look for the rule in that row.'}],
+    tip:'Write the differences underneath the sequence. Constant → add it. Not constant → take differences again, or try ratios. Alternating → look at every other term. '+note};
+});
+
+S('F0','Input–output tables','fn',['E1','N12'],()=>{
+  const m=rnz(-6,6), b=rnz(-12,12);
+  const xs=pickDistinct(4,-5,7); xs.sort((a,c)=>a-c);
+  let nx=ri(-6,12); while(xs.includes(nx)) nx=ri(-6,12);
+  const rows=xs.map(x=>`${x} & ${m*x+b}`).join(' \\\\ ');
+  const mode=coin();
+  const ruleTex=`y = ${lead(m,'x')}${cont(b,'')}`;
+  const base=[
+    st(`\\text{when } x \\text{ goes } ${xs[0]} \\to ${xs[1]}, \\; y \\text{ goes } ${m*xs[0]+b} \\to ${m*xs[1]+b}`,'Compare two rows.'),
+    st(`\\frac{${m*xs[1]+b} - (${m*xs[0]+b})}{${xs[1]} - (${xs[0]})} = \\frac{${m*(xs[1]-xs[0])}}{${xs[1]-xs[0]}} = ${m}`,'Change in y over change in x is the rate: each step of x adds '+m+' to y.'),
+    st(`${m*xs[0]+b} = ${m}(${xs[0]}) + b \\;\\Rightarrow\\; b = ${b}`,'Plug one row in to find the constant.'),
+    st(ruleTex,'The rule.')
+  ];
+  if(mode){
+    return {ask:`The table follows a linear rule. Find y when x = ${nx}.`,
+      q:`\\begin{array}{c|c} x & y \\\\ \\hline ${rows} \\end{array}`,
+      ans:{k:'num',v:m*nx+b},
+      steps:[...base, st(`y = ${m}(${nx})${cont(b,'')} = ${m*nx+b}`,'Apply the rule to the new input.')],
+      mis:[{val:m*nx,name:'Dropped the constant',fix:'The rule has two parts: the rate times x, plus the starting value. You used only the rate.'},
+           {val:(m*xs[3]+b)+m,name:'Continued the table by one step',fix:'The new x is not the next row. Build the rule, then apply it to exactly '+nx+'.'}],
+      tip:'Rate first (how much y changes per 1 of x), then the constant (what y is when x is 0, or back-solve from any row). Check the rule against a third row before using it.'};
+  }
+  return {ask:'The table follows a linear rule. Write the rule as y = …',
+    q:`\\begin{array}{c|c} x & y \\\\ \\hline ${rows} \\end{array}`,
+    ans:{k:'expr',v:`${m}*x+(${b})`}, fmt:'e.g. 3x-4',
+    steps:base,
+    mis:[{expr:`${b}*x+(${m})`,name:'Rate and constant swapped',fix:'The number multiplying x is the rate between rows; the constant is what is left over.'}],
+    tip:'Two rows give the rate. One row then gives the constant. Verify with a row you have not used yet.'};
+});
 /* =========================================================================
    PART 5 — ADAPTIVE ENGINE
    Knowledge-space traversal (ALEKS-style) + Bayesian knowledge tracing
@@ -3367,6 +3467,11 @@ function themeColors(){
 }
 function mathHTML(tex){
   if(!tex) return '';
+  if(/\\begin\{array\}/.test(tex)){
+    const body=String(tex).replace(/\\begin\{array\}\{[a-z|]*\}/,'').replace(/\\end\{array\}/,'').replace(/\\hline/g,'');
+    const rows=body.split('\\\\').map(r=>r.trim()).filter(Boolean);
+    return '<table class="mtab">'+rows.map((r,i)=>'<tr>'+r.split('&').map(c=>'<td'+(i===0?' class="h"':'')+'>'+texToHtml(c.trim())+'</td>').join('')+'</tr>').join('')+'</table>';
+  }
   const cleaned=String(tex).replace(/\\begin\{array\}\{[a-z]*\}/g,'').replace(/\\end\{array\}/g,'').replace(/\\cancel\{([^{}]*)\}/g,'$1');
   const lines=cleaned.split('\\\\').map(s=>s.trim()).filter(s=>s.length);
   return lines.map(l=>'<div>'+texToHtml(l)+'</div>').join('');
@@ -3725,7 +3830,7 @@ function prettyExpr(src){
     const strip=t=>(/^\(.*\)$/.test(t) && balanced(t.slice(1,-1))) ? t.slice(1,-1) : t;
     s='\\frac{'+strip(s.slice(0,cut))+'}{'+strip(s.slice(cut+1))+'}';
   }
-  s=s.replace(/\^\(?(-?\d+(?:\/\d+)?)\)?/g,'^{$1}');
+  s=s.replace(/\^\((-?\d+(?:\/\d+)?)\)/g,'^{$1}').replace(/\^(-?\d+(?:\/\d+)?)/g,'^{$1}');
   s=s.replace(/sqrt\(([^()]*)\)/g,'\\sqrt{$1}').replace(/cbrt\(([^()]*)\)/g,'\\sqrt[3]{$1}');
   s=s.replace(/\blog\(/g,'\\log(').replace(/\bln\(/g,'\\ln(').replace(/\bpi\b/g,'\\pi');
   return s;
@@ -4048,7 +4153,7 @@ window.addEventListener('resize',()=>{ if(D.prob&&D.prob.draw&&$('#plot')){ try{
    PART 8 — DEVICE LAYER
    Phone input, home-screen install, and cross-device sync.
    ========================================================================= */
-const BUILD='game-1 · 2026-12-24';
+const BUILD='prep-1 · 2026-12-24';
 const isTouch=()=>window.matchMedia('(hover: none)').matches || 'ontouchstart' in window;
 const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
 const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
@@ -4523,6 +4628,364 @@ function openAsk(extra){
   $('#askClose').onclick=()=>{ wrap.innerHTML=''; };
   if(q) q.focus();
 }
+</script>
+<script>
+/* =========================================================================
+   PART 10 — TEST PREP
+   Learn panels (what / why / how to think / hacks), a timed multiple-choice
+   mock in the Electrical Training Alliance format, fluency sprints, and a
+   spaced rules deck. All local, all offline.
+   ========================================================================= */
+const MOCK_N=33, MOCK_SECS=46*60;
+const MOCK_POOL_DOMS=['num','poly','eqn','lin','quad','fn','rad'];
+const MOCK_OK_KINDS=['num','fracSimp','expr','set','point','ineq','radical'];
+
+/* ---------------- learn panel ---------------- */
+function learnHTML(id, compact){
+  const L=(typeof LEARN!=='undefined' && LEARN[id]) || null;
+  const sk=SK[id];
+  if(!L) return `<div class="learn"><div class="eyebrow">About this skill</div><p class="small muted" style="margin:0">${esc(sk.name)}. ${esc((safeGen(id).tip)||'')}</p></div>`;
+  return `<div class="learn">
+    <div class="lsec"><div class="eyebrow">What it is</div><p>${L.what}</p></div>
+    <div class="lsec"><div class="eyebrow">What it is for</div><p>${L.why}</p></div>
+    <div class="lsec"><div class="eyebrow">How to think about it</div><p>${L.how}</p></div>
+    ${L.hacks&&L.hacks.length?`<div class="lsec"><div class="eyebrow">Hacks · other ways in</div><ul>${L.hacks.map(h=>'<li>'+h+'</li>').join('')}</ul></div>`:''}
+    ${L.trap?`<div class="lsec trap"><div class="eyebrow">Where it bites</div><p>${L.trap}</p></div>`:''}
+  </div>`;
+}
+function openLearn(id){
+  const wrap=$('#askWrap')||$('#learnWrap'); if(!wrap) return;
+  if(wrap.dataset.learn===id){ wrap.innerHTML=''; wrap.dataset.learn=''; return; }
+  wrap.dataset.learn=id;
+  wrap.innerHTML=`<div class="card" style="margin-top:14px"><div class="sect-h" style="margin:0 0 8px"><h2 style="font-size:15px">${esc(SK[id].name)}</h2><button class="btn ghost sm" id="learnClose">Close</button></div>${learnHTML(id)}</div>`;
+  $('#learnClose').onclick=()=>{ wrap.innerHTML=''; wrap.dataset.learn=''; };
+  wrap.scrollIntoView({behavior:'smooth', block:'start'});
+}
+/* learn from the map: tap a skill row */
+const _renderMap=renderMap;
+renderMap=function(){
+  _renderMap();
+  $$('#skillList .skl').forEach(row=>{
+    const code=row.querySelector('.code'); if(!code) return;
+    const id=code.textContent.trim(); if(!SK[id]) return;
+    row.style.cursor='pointer';
+    row.onclick=()=>{
+      const open=row.nextElementSibling && row.nextElementSibling.classList.contains('learnrow');
+      $$('#skillList .learnrow').forEach(e=>e.remove());
+      if(open) return;
+      const d=document.createElement('div'); d.className='learnrow';
+      d.innerHTML=learnHTML(id)+`<div class="rowg" style="margin:10px 0 4px"><button class="btn primary sm" data-drill="${id}">Drill this skill · 8</button></div>`;
+      row.after(d);
+      d.querySelector('[data-drill]').onclick=()=>{ D.mode='session'; resetRun(); D.queue=interleave(Array.from({length:8},()=>({id, kind:'practice'}))); setView('drill'); nextItem(); };
+    };
+  });
+};
+
+/* ---------------- mock test ---------------- */
+const MK={on:false, items:[], i:0, picked:[], t0:0, timer:null, done:false};
+function mockEligible(){
+  return SKILLS.filter(s=>MOCK_POOL_DOMS.includes(s.dom) && !['N7','P3','P15','G4','Q7','F5'].includes(s.id));
+}
+function optionTex(spec, v){
+  /* turn a candidate answer value into display tex, matching the spec's kind */
+  switch(spec.k){
+    case 'num': return fmtNum(v);
+    case 'fracSimp': return fracTex(v[0],v[1]);
+    case 'set': return v.map(fmtNum).join(', \\; ');
+    case 'point': return `(${fmtNum(v[0])}, ${fmtNum(v[1])})`;
+    case 'ineq': return `x ${({'<':'<','>':'>','<=':'\\le','>=':'\\ge'})[v.rel]} ${fmtNum(v.n)}`;
+    case 'expr': return prettyExpr(v);
+    case 'radical': return (typeof v==='string')? v : fmtNum(v);
+  }
+  return String(v);
+}
+function optionKey(spec, v){ return optionTex(spec,v).replace(/\s/g,''); }
+function distractors(p){
+  const spec=p.ans, out=[], seen=new Set([optionKey(spec, spec.k==='radical'?(spec.tex||spec.v):spec.v)]);
+  const push=v=>{ try{ const k=optionKey(spec,v); if(k && !seen.has(k) && k!=='undefined' && !/NaN|Infinity/.test(k)){ seen.add(k); out.push(v); } }catch(e){} };
+  /* 1. the app's own misconception fingerprints: the wrong answers people really give */
+  (p.mis||[]).forEach(m=>{
+    if(spec.k==='num' && m.val!=null) push(m.val);
+    if(spec.k==='fracSimp' && m.val!=null){ for(let d=1;d<=24;d++){ const n=m.val*d; if(Math.abs(n-Math.round(n))<1e-9){ push(reduce(Math.round(n),d)); break; } } }
+    if(spec.k==='expr' && m.expr) push(m.expr);
+    if(spec.k==='set' && m.set) push(m.set);
+    if(spec.k==='point' && m.point) push(m.point);
+    if(spec.k==='ineq' && m.ineqRel) push({rel:m.ineqRel, n:spec.v.n});
+  });
+  /* 2. structured perturbations until there are three */
+  const v=spec.v;
+  const tries=[];
+  if(spec.k==='num'){ tries.push(-v, v+1, v-1, v+2, v-2, v*2, v/2, v+10, v-10, Math.round(v)+0.5); }
+  if(spec.k==='fracSimp'){ tries.push([v[1],v[0]],[v[0]+1,v[1]],[v[0],v[1]+1],[-v[0],v[1]],[v[0]-1,v[1]],[v[0]*2,v[1]],[v[0],v[1]*2]); }
+  if(spec.k==='set'){ tries.push(v.map(x=>-x), [v[0],v[0]], v.map(x=>x+1), [v[0]], v.map(x=>x-1)); }
+  if(spec.k==='point'){ tries.push([v[1],v[0]],[-v[0],v[1]],[v[0],-v[1]],[v[0]+1,v[1]],[v[0],v[1]-1]); }
+  if(spec.k==='ineq'){ const flip={'<':'>','>':'<','<=':'>=','>=':'<='}; tries.push({rel:flip[v.rel],n:v.n},{rel:v.rel,n:-v.n},{rel:flip[v.rel],n:-v.n},{rel:v.rel,n:v.n+1}); }
+  if(spec.k==='expr'){ tries.push(`-(${v})`, `(${v})+1`, `(${v})-1`, `2*(${v})`, `(${v})+x`); }
+  if(spec.k==='radical'){ tries.push(v+1, v-1, v*2, Math.round(v)); }
+  for(const t of tries){ if(out.length>=3) break; push(t); }
+  return out.slice(0,3).map(x=>({v:x, tex:optionTex(spec,x), ok:false}));
+}
+function buildMock(){
+  const pool=mockEligible(); const items=[];
+  let guard=0;
+  while(items.length<MOCK_N && guard++<400){
+    const s=pool[Math.floor(Math.random()*pool.length)];
+    const p=safeGen(s.id);
+    if(!MOCK_OK_KINDS.includes(p.ans.k)) continue;
+    const ds=distractors(p);
+    if(ds.length<3) continue;
+    const right={v:p.ans.v, tex:correctTex(p.ans), ok:true};
+    items.push({id:s.id, p, opts:shuffle([right,...ds])});
+  }
+  return interleave(items.map((it,i)=>Object.assign(it,{kind:'mock'})));
+}
+function startMock(){
+  MK.items=buildMock(); if(MK.items.length<10){ drill('<div class="card"><p class="small">Could not build a mock just now. Try again.</p></div>'); return; }
+  MK.on=true; MK.i=0; MK.picked=new Array(MK.items.length).fill(null); MK.t0=Date.now(); MK.done=false;
+  D.mode='mock';
+  clearInterval(MK.timer); MK.timer=setInterval(mockTick,1000);
+  renderMockQ();
+}
+function mockLeft(){ return Math.max(0, MOCK_SECS - Math.floor((Date.now()-MK.t0)/1000)); }
+function mockTick(){
+  const el=$('#mockClock'); const s=mockLeft();
+  if(el){ el.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); el.classList.toggle('warn', s<300); }
+  if(s<=0){ finishMock(true); }
+}
+function renderMockQ(){
+  const it=MK.items[MK.i], p=it.p, n=MK.items.length;
+  const answered=MK.picked.filter(x=>x!=null).length;
+  drill(`
+    <div class="stage" id="stage"><div class="stage-head">
+      <span class="chip boss">mock · ${MK.i+1} / ${n}</span>
+      <span class="chip">${answered} answered</span>
+      <span class="xsmall tnum mockclock" id="mockClock" style="margin-left:auto">—</span>
+    </div>
+    <div class="stage-body">
+      <div class="prompt">${esc(p.ask)}</div>
+      ${p.draw?'<canvas class="plot" id="plot"></canvas>':''}
+      ${p.q?`<div class="mathbig">${mathHTML(p.q)}</div>`:''}
+      <div class="mopts">${it.opts.map((o,k)=>`<button class="mopt${MK.picked[MK.i]===k?' sel':''}" data-k="${k}"><span class="ol">${'ABCD'[k]}</span><span class="ov">${mathHTML(o.tex)}</span></button>`).join('')}</div>
+      <div class="rowg" style="justify-content:space-between;margin-top:14px">
+        <button class="btn sm" id="mkPrev" ${MK.i===0?'disabled':''}>← Back</button>
+        <button class="btn ghost sm" id="mkFlag">Skip for now</button>
+        <button class="btn primary sm" id="mkNext">${MK.i===n-1?'Review & finish':'Next →'}</button>
+      </div>
+    </div></div>
+    <div class="mkgrid">${MK.items.map((_,k)=>`<button class="${MK.picked[k]!=null?'a':''}${k===MK.i?' cur':''}" data-j="${k}">${k+1}</button>`).join('')}</div>`);
+  if(p.draw){ try{ p.draw($('#plot'), themeColors()); }catch(e){} }
+  mockTick();
+  $$('.mopt').forEach(b=>b.onclick=()=>{ MK.picked[MK.i]=+b.dataset.k; if(MK.i<n-1){ MK.i++; renderMockQ(); } else renderMockQ(); });
+  $('#mkPrev').onclick=()=>{ if(MK.i>0){ MK.i--; renderMockQ(); } };
+  $('#mkFlag').onclick=()=>{ if(MK.i<n-1){ MK.i++; renderMockQ(); } else renderMockReview(); };
+  $('#mkNext').onclick=()=>{ if(MK.i<n-1){ MK.i++; renderMockQ(); } else renderMockReview(); };
+  $$('.mkgrid button').forEach(b=>b.onclick=()=>{ MK.i=+b.dataset.j; renderMockQ(); });
+  window.scrollTo({top:0, behavior:'instant'});
+}
+function renderMockReview(){
+  const blank=MK.picked.map((x,i)=>x==null?i+1:null).filter(x=>x!=null);
+  drill(`<div class="card stack">
+    <div class="eyebrow">Before you hand it in</div>
+    <h2 style="font-size:20px">${blank.length?blank.length+' unanswered':'All answered'}</h2>
+    ${blank.length?`<p class="small muted" style="margin:0">No penalty for guessing on the real test — never leave one blank. Unanswered: ${blank.join(', ')}.</p>`:''}
+    <div class="xsmall tnum mockclock" id="mockClock">—</div>
+    <div class="rowg"><button class="btn" id="mkBack">Go back</button><button class="btn primary" id="mkDone">Finish and score</button></div>
+  </div>`);
+  mockTick();
+  $('#mkBack').onclick=()=>{ MK.i = blank.length? blank[0]-1 : MK.i; renderMockQ(); };
+  $('#mkDone').onclick=()=>finishMock(false);
+}
+function finishMock(timeUp){
+  if(MK.done) return; MK.done=true; MK.on=false; clearInterval(MK.timer);
+  const secs=Math.min(MOCK_SECS, Math.floor((Date.now()-MK.t0)/1000));
+  let right=0; const wrong=[];
+  MK.items.forEach((it,i)=>{
+    const k=MK.picked[i]; const ok = k!=null && it.opts[k].ok;
+    if(ok) right++; else wrong.push({it, i, k});
+    if(k!=null) record(it.id, ok, 3, 0);
+  });
+  const n=MK.items.length, pct=Math.round(right/n*100);
+  G().mocks=G().mocks||[]; G().mocks.push({t:Date.now(), right, n, secs}); if(G().mocks.length>30) G().mocks=G().mocks.slice(-30);
+  awardXP(right*5 + (pct>=70?100:0), 'a mock test');
+  if(pct>=70) awardBadge('mock70');
+  if(pct>=85) awardBadge('mock85');
+  save();
+  const bySkill={}; wrong.forEach(w=>{ bySkill[w.it.id]=(bySkill[w.it.id]||0)+1; });
+  const worst=Object.entries(bySkill).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const hist=G().mocks.slice(-8);
+  drill(`<div class="card stack">
+    <div><div class="eyebrow">Mock test ${timeUp?'· time ran out':'complete'}</div>
+      <h2 style="font-size:22px;margin-bottom:6px">${right} of ${n} · ${pct}%</h2>
+      <div class="bar lg" style="margin:10px 0">${barCells(pct,24)}</div>
+      <p class="xsmall muted tnum" style="margin:0">${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')} used of 46:00 · ${(secs/Math.max(1,MK.picked.filter(x=>x!=null).length)).toFixed(0)} s per answered question · target 84 s</p></div>
+    <div class="gamerow"><div class="gstat"><span class="k">xp</span><span class="v tnum">+${right*5+(pct>=70?100:0)}</span></div><div class="gstat"><span class="k">mocks taken</span><span class="v tnum">${G().mocks.length}</span></div><div class="gstat"><span class="k">best</span><span class="v tnum">${Math.max(...G().mocks.map(m=>Math.round(m.right/m.n*100)))}%</span></div></div>
+    ${hist.length>1?`<div><div class="eyebrow">Trend</div><div class="rowg">${hist.map(m=>`<span class="chip tnum">${Math.round(m.right/m.n*100)}%</span>`).join('')}</div></div>`:''}
+    ${worst.length?`<div><div class="eyebrow">Where the misses were</div>${worst.map(([id,c])=>`<div class="skl"><span class="code">${id}</span><span>${esc(SK[id].name)}</span><span></span><span class="st due">${c} miss${c>1?'es':''}</span></div>`).join('')}</div>`:''}
+    <details class="sk"><summary>Every question, worked<span class="xsmall muted">${wrong.length} to review</span></summary><div class="stack" style="padding-top:8px">
+      ${MK.items.map((it,i)=>{ const k=MK.picked[i]; const ok=k!=null&&it.opts[k].ok; return `<div class="mkrev ${ok?'ok':'no'}"><div class="rowg" style="justify-content:space-between"><b class="small">${i+1}. ${esc(SK[it.id].name)}</b><span class="st ${ok?'mastered':'due'}">${ok?'right':k==null?'blank':'wrong'}</span></div>
+        <div class="mathbig" style="font-size:20px;padding:6px 0">${mathHTML(it.p.q)}</div>
+        <div class="small">Answer: ${mathHTML(correctTex(it.p.ans))}${(!ok&&k!=null)?` · you chose ${mathHTML(it.opts[k].tex)}`:''}</div>
+        ${ok?'':`<div class="steps" style="margin-top:6px">${stepsHTML(it.p.steps)}</div>`}</div>`; }).join('')}
+    </div></details>
+    <div class="rowg"><button class="btn primary" id="mkAgain">Another mock</button><button class="btn" id="mkHome">Home</button></div>
+  </div>`);
+  $('#mkAgain').onclick=startMock; $('#mkHome').onclick=renderHome;
+  refreshRail();
+}
+
+/* ---------------- fluency sprints ---------------- */
+const SPRINTS={
+  times:{name:'Times tables', blurb:'to 12 × 12', gen:()=>{ const a=ri(2,12), b=ri(2,12); return {q:`${a} \\times ${b}`, v:a*b}; }},
+  divide:{name:'Division facts', blurb:'inverse of the tables', gen:()=>{ const a=ri(2,12), b=ri(2,12); return {q:`${a*b} \\div ${a}`, v:b}; }},
+  squares:{name:'Squares and roots', blurb:'to 15², roots to 225', gen:()=>{ const a=ri(2,15); return coin()?{q:`${a}^{2}`, v:a*a}:{q:`\\sqrt{${a*a}}`, v:a}; }},
+  signed:{name:'Signed numbers', blurb:'add, subtract, multiply', gen:()=>{ const a=rnz(-12,12), b=rnz(-12,12); const op=pick(['+','-','×']); const v=op==='+'?a+b:op==='-'?a-b:a*b; return {q:`${a} ${op==='×'?'\\times':op} ${pn(b)}`, v}; }},
+  percent:{name:'Fraction ↔ percent', blurb:'the ones that recur', gen:()=>{ const t=pick([[1,2,50],[1,4,25],[3,4,75],[1,5,20],[2,5,40],[3,5,60],[4,5,80],[1,8,12.5],[3,8,37.5],[5,8,62.5],[7,8,87.5],[1,10,10],[3,10,30],[7,10,70],[9,10,90],[1,3,33.3],[2,3,66.7],[1,20,5]]); return coin()?{q:`\\frac{${t[0]}}{${t[1]}} = \\;?\\%`, v:t[2], tol:0.1}:{q:`${t[2]}\\% = \\;?\\text{ (fraction)}`, v:t[0]/t[1], tol:0.005}; }},
+  distribute:{name:'Distribute in your head', blurb:'a(bx + c)', gen:()=>{ const a=rnz(-6,6), b=rnz(-9,9), c=rnz(-9,9); return {q:`${a}(${lead(b,'x')}${cont(c,'')}) \\to \\text{constant term?}`, v:a*c}; }}
+};
+const SP={on:false, mode:null, t0:0, n:0, ok:0, cur:null, timer:null};
+function startSprint(mode){
+  SP.on=true; SP.mode=mode; SP.t0=Date.now(); SP.n=0; SP.ok=0; D.mode='sprint';
+  clearInterval(SP.timer); SP.timer=setInterval(()=>{ const s=60-Math.floor((Date.now()-SP.t0)/1000); const el=$('#spClock'); if(el) el.textContent=s+'s'; if(s<=0) finishSprint(); },250);
+  nextSprint();
+}
+function nextSprint(){
+  SP.cur=SPRINTS[SP.mode].gen();
+  drill(`<div class="stage"><div class="stage-head"><span class="chip hot">sprint · ${esc(SPRINTS[SP.mode].name)}</span><span class="chip tnum">${SP.ok} right</span><span class="xsmall tnum mockclock" id="spClock" style="margin-left:auto">60s</span></div>
+    <div class="stage-body">
+      <div class="mathbig">${mathHTML(SP.cur.q)}</div>
+      <div class="answerbar"><input type="text" id="ansIn" inputmode="decimal" autocomplete="off" placeholder="answer"></div>
+      <div class="ctxrow" id="ctxRow"></div><div class="pad" id="padRow"></div>
+      <div class="actrow"><button class="btn" id="btnAbc" type="button">ABC</button><button class="btn primary" id="btnSub">Go</button></div>
+    </div></div>`);
+  const go=()=>{ const raw=$('#ansIn').value; if(!raw.trim()) return; const v=evalExpr(raw,{}); const ok=near(v,SP.cur.v,SP.cur.tol||1e-6); SP.n++; if(ok){ SP.ok++; SFX.ok(); } else { SFX.no(); } nextSprint(); };
+  $('#btnSub').onclick=go;
+  $('#ansIn').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); go(); } });
+  mountKeys({ans:{k:'num'}});
+  if(!isTouch()) $('#ansIn').focus();
+}
+function finishSprint(){
+  if(!SP.on) return; SP.on=false; clearInterval(SP.timer);
+  G().sprints=G().sprints||{}; const best=G().sprints[SP.mode]||0; const isBest=SP.ok>best; if(isBest) G().sprints[SP.mode]=SP.ok;
+  awardXP(SP.ok + (isBest&&best>0?15:0), 'a sprint');
+  if(SP.ok>=30) awardBadge('sprint30');
+  save();
+  drill(`<div class="card stack"><div class="eyebrow">Sprint over</div><h2 style="font-size:22px">${SP.ok} right in 60 seconds</h2>
+    <p class="small muted" style="margin:0">${SP.n-SP.ok} wrong · ${isBest?'new best':'best '+Math.max(best,SP.ok)} · ${SP.ok?(60/SP.ok).toFixed(1):'—'} s per answer. Under 3 s each means the fact is automatic, which is what frees attention for the algebra on top of it.</p>
+    <div class="rowg"><button class="btn primary" id="spAgain">Again</button><button class="btn" id="spPick">Other sprints</button><button class="btn ghost" id="spHome">Home</button></div></div>`);
+  $('#spAgain').onclick=()=>startSprint(SP.mode); $('#spPick').onclick=renderSprintPick; $('#spHome').onclick=renderHome;
+  refreshRail();
+}
+function renderSprintPick(){
+  D.mode='idle';
+  const bests=G().sprints||{};
+  drill(`<div class="card stack"><div><div class="eyebrow">Fluency sprints</div><h2 style="font-size:20px">Sixty seconds, as many as you can</h2>
+    <p class="small muted" style="margin:6px 0 0">No calculator on the test and 84 seconds a question. Every fact you can produce without thinking is time you get back for the algebra. One XP per correct answer; +15 for a new best.</p></div>
+    ${Object.entries(SPRINTS).map(([k,s])=>`<div class="skl" style="grid-template-columns:1fr auto auto"><span>${esc(s.name)}<div class="xsmall muted">${esc(s.blurb)}</div></span><span class="xsmall muted tnum">best ${bests[k]||0}</span><button class="btn sm primary" data-sp="${k}">Go</button></div>`).join('')}
+    <div class="rowg"><button class="btn ghost" id="spHome">Home</button></div></div>`);
+  $$('[data-sp]').forEach(b=>b.onclick=()=>startSprint(b.dataset.sp));
+  $('#spHome').onclick=renderHome;
+}
+
+/* ---------------- rules deck (Leitner boxes) ---------------- */
+const CARDS=[
+  {id:'c1', f:'Subtracting a negative', b:'a - (-b) = a + b', n:'Two signs together collapse first.'},
+  {id:'c2', f:'Sign of a product or quotient', b:'\\text{even number of negatives} \\Rightarrow +,\\; \\text{odd} \\Rightarrow -', n:'Count the minus signs, ignore the sizes.'},
+  {id:'c3', f:'Order of operations', b:'\\text{grouping} \\to \\text{exponents} \\to \\times\\div \\text{ left to right} \\to +- \\text{ left to right}', n:'Multiplication and division are equals; so are addition and subtraction.'},
+  {id:'c4', f:'Add or subtract fractions', b:'\\frac{a}{b} \\pm \\frac{c}{d} = \\frac{ad \\pm bc}{bd}', n:'Then reduce. Denominators are matched, never added.'},
+  {id:'c5', f:'Divide by a fraction', b:'\\frac{a}{b} \\div \\frac{c}{d} = \\frac{a}{b} \\cdot \\frac{d}{c}', n:'Flip the second one only.'},
+  {id:'c6', f:'Percent of a number', b:'p\\% \\text{ of } n = \\frac{p}{100} \\cdot n', n:'10% is one decimal place left; 1% is two; 5% is half of 10%.'},
+  {id:'c7', f:'Percent change', b:'\\frac{\\text{new} - \\text{old}}{\\text{old}} \\times 100', n:'The denominator is always the starting amount.'},
+  {id:'c8', f:'Product rule', b:'x^{a} \\cdot x^{b} = x^{a+b}', n:'Same base, multiplied: add the counts.'},
+  {id:'c9', f:'Quotient rule', b:'\\frac{x^{a}}{x^{b}} = x^{a-b}', n:''},
+  {id:'c10', f:'Power of a power', b:'(x^{a})^{b} = x^{ab}', n:'The only exponent rule that multiplies.'},
+  {id:'c11', f:'Negative exponent', b:'x^{-n} = \\frac{1}{x^{n}}, \\quad x^{0} = 1', n:'Wrong side of the fraction bar, not a negative value.'},
+  {id:'c12', f:'Square of a binomial', b:'(a \\pm b)^{2} = a^{2} \\pm 2ab + b^{2}', n:'The middle term is the one people drop.'},
+  {id:'c13', f:'Difference of squares', b:'a^{2} - b^{2} = (a-b)(a+b)', n:'A sum of squares does not factor.'},
+  {id:'c14', f:'Factor x² + bx + c', b:'\\text{find } m,n: \\; mn = c, \\; m+n = b', n:'c positive: same signs as b. c negative: opposite signs.'},
+  {id:'c15', f:'Zero product property', b:'ab = 0 \\Rightarrow a = 0 \\text{ or } b = 0', n:'Only works when one side is exactly zero.'},
+  {id:'c16', f:'Quadratic formula', b:'x = \\frac{-b \\pm \\sqrt{b^{2} - 4ac}}{2a}', n:'From ax² + bx + c = 0. Discriminant b² − 4ac: positive two roots, zero one, negative none.'},
+  {id:'c17', f:'Slope from two points', b:'m = \\frac{y_{2} - y_{1}}{x_{2} - x_{1}}', n:'Rise over run. Same order on top and bottom.'},
+  {id:'c18', f:'Slope-intercept form', b:'y = mx + b', n:'m is the slope, b is where it crosses the y-axis.'},
+  {id:'c19', f:'Point-slope form', b:'y - y_{1} = m(x - x_{1})', n:'Fastest route from a slope and one point to the equation.'},
+  {id:'c20', f:'Parallel and perpendicular', b:'\\parallel: m_{1} = m_{2} \\qquad \\perp: m_{1} m_{2} = -1', n:'Perpendicular: flip and negate.'},
+  {id:'c21', f:'Inequality flip rule', b:'\\text{multiply or divide by a negative} \\Rightarrow \\text{flip the sign}', n:'Only then. Moving terms never flips it.'},
+  {id:'c22', f:'Absolute value equation', b:'|x| = a \\Rightarrow x = a \\text{ or } x = -a \\quad (a \\ge 0)', n:'Isolate the bars first; two cases.'},
+  {id:'c23', f:'Absolute value inequality', b:'|x| < a \\Rightarrow -a < x < a \\qquad |x| > a \\Rightarrow x < -a \\text{ or } x > a', n:'Less-than is between; greater-than is outside.'},
+  {id:'c24', f:'Distributing a minus', b:'-(a + b) = -a - b', n:'Every term inside changes sign.'},
+  {id:'c25', f:'Simplify a square root', b:'\\sqrt{ab} = \\sqrt{a}\\sqrt{b}', n:'Pull out the largest perfect square factor.'},
+  {id:'c26', f:'Rational exponent', b:'x^{\\frac{m}{n}} = \\sqrt[n]{x^{m}}', n:'Bottom of the fraction is the root.'},
+  {id:'c27', f:'Function notation', b:'f(x) \\text{ means "the output when the input is } x\\text{"}', n:'Not multiplication. f(3): replace every x by 3.'},
+  {id:'c28', f:'Cross multiplication', b:'\\frac{a}{b} = \\frac{c}{d} \\Rightarrow ad = bc', n:'Legal only when each side is a single fraction.'},
+  {id:'c29', f:'Arithmetic vs geometric series', b:'\\text{constant difference: add} \\qquad \\text{constant ratio: multiply}', n:'Differences not constant? Take differences again, or look at every other term.'},
+  {id:'c30', f:'Squares to memorise', b:'11^{2}=121,\\;12^{2}=144,\\;13^{2}=169,\\;14^{2}=196,\\;15^{2}=225', n:'And 25² = 625.'},
+  {id:'c31', f:'Fraction-percent anchors', b:'\\tfrac{1}{8}=12.5\\%,\\;\\tfrac{1}{5}=20\\%,\\;\\tfrac{1}{3}\\approx 33.3\\%,\\;\\tfrac{3}{8}=37.5\\%,\\;\\tfrac{5}{8}=62.5\\%', n:'Eighths are 12.5 steps.'},
+  {id:'c32', f:'Vertex of a parabola', b:'x = \\frac{-b}{2a}', n:'Then plug back in for the y.'},
+  {id:'c33', f:'Pythagorean theorem', b:'a^{2} + b^{2} = c^{2}', n:'c is always the longest side, opposite the right angle.'},
+  {id:'c34', f:'Distance and midpoint', b:'d = \\sqrt{(x_{2}-x_{1})^{2} + (y_{2}-y_{1})^{2}} \\qquad M = \\left(\\tfrac{x_{1}+x_{2}}{2}, \\tfrac{y_{1}+y_{2}}{2}\\right)', n:'Distance is Pythagoras in disguise.'}
+];
+const BOX_DAYS=[0,0,1,3,7,14];
+function cardState(id){ G().cards=G().cards||{}; return G().cards[id]=G().cards[id]||{box:1, due:0}; }
+function dueCards(){ return CARDS.filter(c=>cardState(c.id).due<=Date.now()); }
+const CD={queue:[], i:0, flipped:false, ok:0};
+function startCards(){
+  CD.queue=shuffle(dueCards()); CD.i=0; CD.ok=0; D.mode='cards';
+  if(!CD.queue.length){ drill(`<div class="card stack"><div class="eyebrow">Rules deck</div><h2 style="font-size:20px">Nothing due</h2><p class="small muted" style="margin:0">All ${CARDS.length} cards are scheduled ahead. Next one comes back ${Math.ceil((Math.min(...CARDS.map(c=>cardState(c.id).due))-Date.now())/DAY)} day(s) from now.</p><div class="rowg"><button class="btn" id="cdAll">Run the whole deck anyway</button><button class="btn ghost" id="cdHome">Home</button></div></div>`);
+    $('#cdAll').onclick=()=>{ CD.queue=shuffle(CARDS.slice()); CD.i=0; CD.ok=0; renderCard(); }; $('#cdHome').onclick=renderHome; return; }
+  renderCard();
+}
+function renderCard(){
+  if(CD.i>=CD.queue.length){ awardXP(CD.ok*2, 'the rules deck'); save(); drill(`<div class="card stack"><div class="eyebrow">Deck done</div><h2 style="font-size:20px">${CD.ok} of ${CD.queue.length} known</h2><p class="small muted" style="margin:0">Known cards move up a box and come back later (1, 3, 7, then 14 days). Missed ones drop to box 1 and return next time.</p><div class="rowg"><button class="btn primary" id="cdHome">Home</button></div></div>`); $('#cdHome').onclick=renderHome; refreshRail(); return; }
+  const c=CD.queue[CD.i]; CD.flipped=false; const stt=cardState(c.id);
+  drill(`<div class="stage"><div class="stage-head"><span class="chip hot">rules deck</span><span class="chip">box ${stt.box}</span><span class="xsmall muted tnum" style="margin-left:auto">${CD.i+1} / ${CD.queue.length}</span></div>
+    <div class="stage-body">
+      <div class="fcard" id="fcard"><div class="prompt" style="margin:0">${esc(c.f)}</div><div class="xsmall muted" style="text-align:center;margin-top:10px">tap to flip</div></div>
+      <div class="rowg" id="cdBtns" style="justify-content:center;margin-top:14px"><button class="btn primary" id="cdFlip">Show the rule</button></div>
+    </div></div>`);
+  const flip=()=>{ if(CD.flipped) return; CD.flipped=true;
+    $('#fcard').innerHTML=`<div class="prompt" style="margin:0 0 8px">${esc(c.f)}</div><div class="mathbig" style="font-size:22px;padding:4px 0 8px">${mathHTML(c.b)}</div>${c.n?`<div class="small muted" style="text-align:center">${esc(c.n)}</div>`:''}`;
+    $('#cdBtns').innerHTML=`<button class="btn" id="cdNo">Again</button><button class="btn primary" id="cdYes">Knew it</button>`;
+    $('#cdNo').onclick=()=>{ stt.box=1; stt.due=Date.now(); CD.i++; save(); renderCard(); };
+    $('#cdYes').onclick=()=>{ stt.box=Math.min(5, stt.box+1); stt.due=Date.now()+BOX_DAYS[stt.box]*DAY; CD.ok++; CD.i++; save(); renderCard(); };
+  };
+  $('#fcard').onclick=flip; $('#cdFlip').onclick=flip;
+}
+
+/* ---------------- extra badges ---------------- */
+BADGES.push({id:'mock70', name:'Qualifier', how:'Score 70% or more on a mock test'},
+            {id:'mock85', name:'Top of the list', how:'Score 85% or more on a mock test'},
+            {id:'sprint30', name:'Automatic', how:'30 right in a 60-second sprint'});
+Object.assign(BADGE, Object.fromEntries(BADGES.map(b=>[b.id,b])));
+
+/* ---------------- home additions ---------------- */
+function prepHomeHTML(){
+  const due=dueCards().length, mocks=G().mocks||[], last=mocks[mocks.length-1];
+  return `<div class="card stack" style="margin-top:12px">
+    <div class="sect-h" style="margin:0"><h2 style="font-size:15px">Test prep</h2><span class="xsmall muted">the real format</span></div>
+    <div class="skl" style="grid-template-columns:1fr auto"><span><b>Mock test</b><div class="xsmall muted">33 multiple choice · 46:00 · no hints · skip and return${last?' · last '+Math.round(last.right/last.n*100)+'%':''}</div></span><button class="btn sm primary" id="btnMock">Start</button></div>
+    <div class="skl" style="grid-template-columns:1fr auto"><span><b>Fluency sprints</b><div class="xsmall muted">60-second facts: tables, squares, signs, percents</div></span><button class="btn sm" id="btnSprint">Pick</button></div>
+    <div class="skl" style="grid-template-columns:1fr auto"><span><b>Rules deck</b><div class="xsmall muted">${CARDS.length} cards, spaced · ${due} due now</div></span><button class="btn sm${due?' primary':''}" id="btnCards">Review</button></div>
+    <p class="xsmall muted" style="margin:0">Learn panels: tap any skill on the Map, or the <b>Learn</b> button on a question, for what it is, what it is for, how to think about it, and the hacks.</p>
+  </div>`;
+}
+const _renderHome=renderHome;
+renderHome=function(){
+  _renderHome();
+  if(!STATE.diag.done) return;
+  const q=$('#drillWrap .card.stack'); if(!q) return;
+  const d=document.createElement('div'); d.innerHTML=prepHomeHTML();
+  q.after(d.firstElementChild);
+  $('#btnMock').onclick=startMock; $('#btnSprint').onclick=renderSprintPick; $('#btnCards').onclick=startCards;
+};
+/* learn button on questions and feedback */
+const _renderAsk=renderAsk, _renderFeedback=renderFeedback, _renderExample=renderExample;
+function addLearnBtn(item){
+  const row=$('#btnAsk') ? $('#btnAsk').parentElement : null; if(!row) return;
+  const b=document.createElement('button'); b.className='btn ghost sm'; b.textContent='Learn'; b.onclick=()=>openLearn(item.id); row.appendChild(b);
+}
+renderAsk=function(item){ _renderAsk(item); if(D.mode==='session'&&!D.boss) addLearnBtn(item); };
+renderFeedback=function(item,ok,skipped,m,raw){ _renderFeedback(item,ok,skipped,m,raw); if(D.mode==='session') addLearnBtn(item); };
+renderExample=function(item){ _renderExample(item); const w=$('.wex'); if(w){ const d=document.createElement('div'); d.innerHTML=learnHTML(item.id); d.style.marginBottom='14px'; w.before(d); } };
+if(D.mode==='idle' && STATE.diag.done) renderHome();
 </script>
 <script>
 (function(){

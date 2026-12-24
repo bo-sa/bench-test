@@ -2,9 +2,9 @@
    Cache-first so it opens instantly and works with no network at all, while a
    background fetch pulls any newer build for the next launch. Fonts are cached
    the first time they load, so the typography survives offline too. */
-const CACHE = 'benchtest-20261224a';
+const CACHE = 'benchtest-20261224b';
 const FONTS = 'benchtest-fonts-v1';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest',
+const SHELL = ['./', 'index.html', 'learn.js', 'manifest.webmanifest',
                'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
