@@ -456,6 +456,12 @@ body{overscroll-behavior-y:contain}
 .mockclock.warn{color:var(--crit)}
 .mkrev{border:1px solid var(--line-soft);border-left:3px solid var(--good);border-radius:3px;padding:10px 12px}
 .mkrev.no{border-left-color:var(--crit)}
+.chatlog{max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.msg{padding:8px 11px;border-radius:8px;font-size:14px;line-height:1.5;max-width:92%}
+.msg.user{align-self:flex-end;background:var(--accent-wash);color:var(--accent-ink)}
+.msg.assistant{align-self:flex-start;background:var(--panel-2);border:1px solid var(--line-soft)}
+.msg p{margin:0 0 6px}.msg p:last-child{margin:0}
+.msg code{font-family:var(--f-mono);font-size:13px}
 .passage{font-family:var(--f-math);font-size:17px;line-height:1.6;margin-bottom:16px}
 .passage p{margin:0 0 10px}
 .rq{border-top:1px solid var(--line-soft);padding:12px 0 4px}
@@ -614,7 +620,17 @@ label.chip.pick input{margin:0}
           <label class="rowg small" style="justify-content:space-between"><span>Test date <span class="xsmall muted">drives the countdown and pace</span></span><input type="date" id="setDate" style="font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:3px;background:var(--ground);color:var(--ink)"></label>
           <label class="rowg small" style="justify-content:space-between"><span>Sounds <span class="xsmall muted">short blips on correct, combo, level up</span></span><input type="checkbox" id="setSound"></label>
           <label class="rowg small" style="justify-content:space-between"><span>Vibration <span class="xsmall muted">Android only; iPhone browsers do not expose it</span></span><input type="checkbox" id="setHaptic"></label>
+          <div class="small"><div>Claude in the app <span class="xsmall muted">needs a connection and an Anthropic API key; the key stays in this browser only. Get one at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>.</span></div>
+            <div class="rowg" style="margin-top:6px"><input type="password" id="setKey" placeholder="sk-ant-…" autocomplete="off" style="flex:1;min-width:160px;font:13px var(--f-mono);padding:7px 9px;border:1px solid var(--line);border-radius:3px;background:var(--ground);color:var(--ink)"><input type="text" id="setModel" placeholder="model" style="width:170px;font:13px var(--f-mono);padding:7px 9px;border:1px solid var(--line);border-radius:3px;background:var(--ground);color:var(--ink)"><button class="btn sm" id="setKeySave">Save</button></div>
+            <p class="xsmall muted" id="setKeyMsg" style="margin:6px 0 0"></p></div>
         </div>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">The test Portland gives</div>
+        <h3 style="font-size:15px;margin-bottom:8px">GAN Aptitude Test Battery, not the Alliance algebra test</h3>
+        <p class="small muted" style="margin:0 0 10px">The NECA-IBEW Electrical Training Center in Portland (NIETC) administers the GAN battery after you submit the Personal Experience Form; an independent facility scores it and you are ranked on the combined form-plus-test result. No calculator. Its own sample pages show three sections: <b>Numerical Computation</b> (arithmetic by hand, five choices, "all answers must be exact and not rounded off, and fractions must be expressed in their lowest terms"), <b>Numerical Reasoning</b> (number series, five choices) and <b>Reading</b> (four choices, "the answer that best completes the sentence"). Programs that publish the full battery also list Paper Folding and Mechanical Reasoning, with roughly 30 computation questions in 30 minutes, 20 series in 22 minutes and 42 reading in 25 minutes; NIETC does not publish its counts or times, so the clocks here are from those programs.</p>
+        <p class="xsmall muted" style="margin:0">Sources: <a href="https://nietc.org/sample-test-questions/" target="_blank" rel="noopener">nietc.org sample test questions</a> · <a href="https://nietc.org/preparing-for-the-aptitude-test-and-the-interview-2/" target="_blank" rel="noopener">nietc.org aptitude test and PEF</a> · <a href="https://www.ultimateelectriciansguide.com/courses/free-gan-aptitude-test-study-guide/" target="_blank" rel="noopener">GAN section counts</a>. The "Algebra &amp; Functions mock" is the other test, the Electrical Training Alliance battery, which most IBEW locals outside Portland use; it is kept for the PCC placement track.</p>
       </div>
 
       <div class="card">
@@ -993,8 +1009,11 @@ function normStr(s){
   return String(s).toLowerCase().replace(/\s+/g,'').replace(/\*/g,'').replace(/\u2212/g,'-')
     .replace(/√/g,'sqrt').replace(/[{}]/g,'');
 }
+function normMixed(str){
+  return String(str||'').trim().replace(/^(-?)(\d+)\s+(\d+)\/(\d+)$/, (m,sg,w,n,d)=> sg+'('+w+'+'+n+'/'+d+')');
+}
 function checkAnswer(spec, raw){
-  const inp=String(raw||'').trim();
+  const inp=normMixed(raw);
   if(!inp) return {ok:false, empty:true};
   const noSol = /^(no\s*sol|none|nosolution|\u2205|dne|empty)/i.test(inp.replace(/\s+/g,''));
   if(spec.k==='none') return {ok:noSol};
@@ -1005,7 +1024,7 @@ function checkAnswer(spec, raw){
     const val = evalExpr(inp,{});
     if(!near(val,target,spec.tol||1e-6)) return {ok:false, val};
     if(spec.k==='fracSimp'){
-      const m = inp.replace(/\s/g,'').match(/^(-?\d+)\/(-?\d+)$/);
+      const m = inp.replace(/\s/g,'').match(/^(-?\d+)\/(-?\d+)$/) || inp.replace(/\s/g,'').match(/^-?\(\d+\+(\d+)\/(\d+)\)$/);
       if(m && gcd(+m[1],+m[2])!==1) return {ok:false, val, unsimplified:true};
       if(!m && spec.v[1]!==1 && /^-?\d+$/.test(inp.replace(/\s/g,''))) return {ok:false,val};
     }
@@ -2828,7 +2847,7 @@ S('V7','Trigonometric equations','trig',['V6'],()=>{
 /* ==================== TEST-SPECIFIC: SERIES AND TABLES ==================== */
 
 S('N15','Number series','num',['N1'],()=>{
-  const kind=pick(['arith','arith','geo','diff2','alt','sq','fib']);
+  const kind=pick(['arith','arith','geo','diff2','alt','sq','fib','affine','inter','cube']);
   let seq=[], note='', nextV, steps=[];
   const showDiffs=(s)=>s.slice(1).map((v,i)=>v-s[i]);
   if(kind==='arith'){
@@ -2852,6 +2871,18 @@ S('N15','Number series','num',['N1'],()=>{
     const k=ri(-5,9), s0=ri(1,4); seq=[0,1,2,3,4].map(i=>(s0+i)*(s0+i)+k); nextV=(s0+5)*(s0+5)+k;
     note='Perfect squares shifted by '+k+'.';
     steps=[st(seq.join(',\\;')+',\\;?','Start.'), st('\\text{differences: }'+showDiffs(seq).join(',\\;'),'Consecutive odd numbers — the fingerprint of squares.'), st(seq.map((v,i)=>(s0+i)+'^{2}'+cont(k,'')).join(',\\;'),'Each term is a square plus '+k+'.'), st((s0+5)+'^{2}'+cont(k,'')+' = '+nextV,'Next square, same shift.')];
+  }else if(kind==='affine'){
+    const m=pick([2,2,3]), c=rnz(-3,3), a=ri(1,6); seq=[a]; for(let i=0;i<4;i++) seq.push(seq[i]*m+c); nextV=seq[4]*m+c;
+    note='Two-step rule: multiply by '+m+', then '+(c<0?'subtract '+(-c):'add '+c)+'.';
+    steps=[st(seq.join(',\\;')+',\\;?','Start.'), st('\\text{differences: }'+showDiffs(seq).join(',\\;'),'Differences are not constant, and they roughly multiply — a sign that each term is a multiple of the last plus a fixed amount.'), st(seq[1]+' = '+seq[0]+' \\cdot '+m+' '+(c<0?'-':'+')+' '+Math.abs(c)+',\\; '+seq[2]+' = '+seq[1]+' \\cdot '+m+' '+(c<0?'-':'+')+' '+Math.abs(c),'Test the rule on two steps.'), st(seq[4]+' \\cdot '+m+' '+(c<0?'-':'+')+' '+Math.abs(c)+' = '+nextV,'Apply it once more.')];
+  }else if(kind==='inter'){
+    const a=ri(1,12), d1=rnz(-4,6)||2, b=ri(20,60), d2=rnz(-6,6)||-3; seq=[]; for(let i=0;i<3;i++){ seq.push(a+i*d1); seq.push(b+i*d2); } nextV=a+3*d1;
+    note='Two series interleaved: the odd positions go '+a+', '+(a+d1)+', '+(a+2*d1)+'…; the even positions go '+b+', '+(b+d2)+', '+(b+2*d2)+'….';
+    steps=[st(seq.join(',\\;')+',\\;?','Start.'), st('\\text{differences: }'+showDiffs(seq).join(',\\;'),'The differences jump around with no single rule.'), st('\\text{1st, 3rd, 5th: }'+[seq[0],seq[2],seq[4]].join(',\\;')+' \\quad \\text{2nd, 4th, 6th: }'+[seq[1],seq[3],seq[5]].join(',\\;'),'Read every other term. Each strand is its own simple series.'), st(seq[4]+' '+(d1<0?'-':'+')+' '+Math.abs(d1)+' = '+nextV,'The next term belongs to the first strand.')];
+  }else if(kind==='cube'){
+    const s0=ri(1,3), k=ri(-3,5); seq=[0,1,2,3].map(i=>Math.pow(s0+i,3)+k); nextV=Math.pow(s0+4,3)+k;
+    note='Perfect cubes shifted by '+k+'.';
+    steps=[st(seq.join(',\\;')+',\\;?','Start.'), st(seq.map((v,i)=>(s0+i)+'^{3}'+cont(k,'')).join(',\\;'),'1, 8, 27, 64, 125 are the cubes. Each term is a cube plus '+k+'.'), st((s0+4)+'^{3}'+cont(k,'')+' = '+nextV,'Next cube, same shift.')];
   }else{
     const a=ri(1,5), b=ri(1,6); seq=[a,b]; for(let i=0;i<4;i++) seq.push(seq[i]+seq[i+1]); nextV=seq[4]+seq[5];
     note='Each term is the sum of the two before it.';
@@ -2862,6 +2893,67 @@ S('N15','Number series','num',['N1'],()=>{
     mis:[{val:seq[seq.length-1]+d1[d1.length-1],name:'Repeated the last difference',fix:'Check whether the differences are constant before reusing the last one. '+note},
          {val:seq[seq.length-1]+(d1[0]||1),name:'Used the first difference',fix:'The gap is changing. Write out all the differences in a row and look for the rule in that row.'}],
     tip:'Write the differences underneath the sequence. Constant → add it. Not constant → take differences again, or try ratios. Alternating → look at every other term. '+note};
+});
+
+S('N16','Whole-number arithmetic by hand','num',['N2'],()=>{
+  const mode=pick(['mul','mul','div','sub','add']);
+  if(mode==='mul'){
+    const a=ri(23,98), b=ri(12,89); const v=a*b;
+    const lo=b%10, hi=Math.floor(b/10);
+    return {ask:'Compute.', q:`${a} \\times ${b}`, ans:{k:'num',v},
+      steps:[st(`${a} \\times ${b}`,'Start.'), st(`${a} \\times ${lo} = ${a*lo}`,'Multiply by the ones digit of '+b+'.'), st(`${a} \\times ${hi*10} = ${a*hi*10}`,'Multiply by the tens digit, which is really '+hi*10+'.'), st(`${a*lo} + ${a*hi*10} = ${v}`,'Add the two partial products.')],
+      mis:[{val:a*lo+a*hi,name:'Forgot the place value of the tens digit',fix:'The second partial product is '+a+' × '+hi*10+', not '+a+' × '+hi+'. Shift it one place left.'},{val:a*b+a,name:'Added an extra copy',fix:'Two partial products only: ones digit and tens digit.'}],
+      tip:'Split the second number by place value: ones, then tens. Two small multiplications and one addition. Estimate first: '+a+' × '+b+' is about '+Math.round(a/10)*10+' × '+Math.round(b/10)*10+' = '+(Math.round(a/10)*10*Math.round(b/10)*10)+'.'};
+  }
+  if(mode==='div'){
+    const b=ri(12,29), q0=ri(13,87); const a=b*q0;
+    const firstTwo=Math.floor(a/100), firstQ=Math.floor(firstTwo/b);
+    return {ask:'Compute.', q:`${a} \\div ${b}`, ans:{k:'num',v:q0},
+      steps:[st(`${a} \\div ${b}`,'Start.'), st(`\\text{estimate: } ${a} \\div ${b} \\approx ${Math.round(a/10)*10} \\div ${Math.round(b/10)*10} \\approx ${Math.round(Math.round(a/10)*10/(Math.round(b/10)*10))}`,'Round both and estimate the size of the answer first.'), st(`${b} \\times ${Math.floor(q0/10)*10} = ${b*Math.floor(q0/10)*10}`,'How many tens of '+b+' fit? '+Math.floor(q0/10)+' tens.'), st(`${a} - ${b*Math.floor(q0/10)*10} = ${a-b*Math.floor(q0/10)*10}`,'Subtract what is used.'), st(`${a-b*Math.floor(q0/10)*10} \\div ${b} = ${q0%10}`,'The remainder divides exactly by '+b+'.'), st(`${q0}`,'Tens plus ones.')],
+      mis:[{val:q0*10,name:'Place value slipped',fix:'Estimate first. '+a+' ÷ '+b+' is about '+Math.round(a/b)+', so the answer cannot be in the hundreds.'},{val:q0+1,name:'Off by one',fix:'Check: '+b+' × '+q0+' must equal '+a+' exactly.'}],
+      tip:'Long division by "how many tens, how many ones". Multiply back to check; on this test the answer must be exact.'};
+  }
+  if(mode==='sub'){
+    const a=ri(1200,9800), b=ri(150,a-100); const v=a-b;
+    return {ask:'Compute.', q:`${a} - ${b}`, ans:{k:'num',v},
+      steps:[st(`${a} - ${b}`,'Start.'), st(`${a} - ${Math.floor(b/100)*100} = ${a-Math.floor(b/100)*100}`,'Take away the hundreds first.'), st(`${a-Math.floor(b/100)*100} - ${b%100} = ${v}`,'Then the rest.')],
+      mis:[{val:v+100,name:'Borrow dropped',fix:'When a column needs a borrow, the column to its left goes down by one.'},{val:v-10,name:'Borrowed twice',fix:'Borrow once per column that needs it.'}],
+      tip:'Subtract in chunks (hundreds, then tens and ones) or count up from the smaller number to the larger. Either avoids the borrow traps.'};
+  }
+  const a=ri(1200,9800), b=ri(150,8800); const v=a+b;
+  return {ask:'Compute.', q:`${a} + ${b}`, ans:{k:'num',v},
+    steps:[st(`${a} + ${b}`,'Start.'), st(`${a} + ${Math.floor(b/100)*100} = ${a+Math.floor(b/100)*100}`,'Add the hundreds first.'), st(`${a+Math.floor(b/100)*100} + ${b%100} = ${v}`,'Then the rest.')],
+    mis:[{val:v-100,name:'Carry dropped',fix:'When a column passes 9, one carries to the next column left.'}],
+    tip:'Add the big parts first, then the small parts. Left-to-right addition keeps the running total meaningful.'};
+});
+
+S('N17','Mixed-number arithmetic','num',['N7','N5','N6'],()=>{
+  const d1=pick([2,3,4,5,6,8]), d2=pick([2,3,4,5,6,8]);
+  const w1=ri(1,5), n1=ri(1,d1-1), w2=ri(1,4), n2=ri(1,d2-1);
+  const A=[w1*d1+n1, d1], B=[w2*d2+n2, d2];
+  const op=pick(['+','-','×','÷']);
+  let n,d;
+  if(op==='+'){ const L=lcm(d1,d2); n=A[0]*(L/d1)+B[0]*(L/d2); d=L; }
+  else if(op==='-'){ const L=lcm(d1,d2); n=A[0]*(L/d1)-B[0]*(L/d2); d=L; }
+  else if(op==='×'){ n=A[0]*B[0]; d=d1*d2; }
+  else { n=A[0]*d2; d=d1*B[0]; }
+  const [rn,rd]=reduce(n,d);
+  const mixedTex=(w,nn,dd)=>`${w}\\frac{${nn}}{${dd}}`;
+  const opTex={'+':'+','-':'-','×':'\\times','÷':'\\div'}[op];
+  const L=lcm(d1,d2);
+  const steps=[
+    st(`${mixedTex(w1,n1,d1)} ${opTex} ${mixedTex(w2,n2,d2)}`,'Start.'),
+    st(`\\frac{${A[0]}}{${d1}} ${opTex} \\frac{${B[0]}}{${d2}}`,'Convert both to improper fractions: whole × denominator + numerator.'),
+    ...(op==='+'||op==='-' ? [st(`\\frac{${A[0]*(L/d1)}}{${L}} ${opTex} \\frac{${B[0]*(L/d2)}}{${L}}`,'Common denominator '+L+'.'), st(`\\frac{${n}}{${L}}`,'Combine numerators.')]
+      : op==='×' ? [st(`\\frac{${A[0]} \\cdot ${B[0]}}{${d1} \\cdot ${d2}} = \\frac{${n}}{${d}}`,'Multiply straight across.')]
+      : [st(`\\frac{${A[0]}}{${d1}} \\cdot \\frac{${d2}}{${B[0]}} = \\frac{${n}}{${d}}`,'Flip the second fraction and multiply.')]),
+    st(`${fracTex(rn,rd)}`,'Reduce to lowest terms.'+(Math.abs(rn)>rd?' As a mixed number: '+(rn<0?'-':'')+Math.floor(Math.abs(rn)/rd)+' '+(Math.abs(rn)%rd)+'/'+rd+'.':''))
+  ];
+  return {ask:'Compute. Give the answer in lowest terms (a mixed number is fine).', q:`${mixedTex(w1,n1,d1)} ${opTex} ${mixedTex(w2,n2,d2)}`, ans:{k:'fracSimp',v:[rn,rd]}, fmt:'e.g. 7/4 or 1 3/4',
+    steps,
+    mis:[{val:(op==='+'?(w1+w2)+(n1+n2)/(d1+d2):op==='-'?(w1-w2)+(n1-n2)/(d1+d2):op==='×'?(w1*w2)+(n1*n2)/(d1*d2):(w1/w2)),name:'Operated on wholes and fractions separately',fix:'Convert each mixed number to an improper fraction first. Only then '+(op==='×'?'multiply':op==='÷'?'divide':'combine')+'.'},
+         ...(op==='+'||op==='-'?[{val:(A[0]+(op==='-'?-1:1)*B[0])/(d1+d2),name:'Added the denominators',fix:'Denominators are matched to a common value, never added.'}]:[])],
+    tip:'Mixed numbers are a display format. Arithmetic happens on improper fractions. Convert in, compute, convert out.'};
 });
 
 S('F0','Input–output tables','fn',['E1','N12'],()=>{
@@ -2914,6 +3006,7 @@ const ALGEBRA_DOMS=['num','poly','eqn','lin','quad','rad','rat','fn'];
 function focusDoms(){
   const s=STATE.settings||{};
   if(s.focus==='all') return Object.keys(DOMAINS);
+  if(s.focus==='nietc') return ['num'];
   if(s.focus==='custom' && Array.isArray(s.doms) && s.doms.length) return s.doms;
   return ALGEBRA_DOMS;
 }
@@ -3625,7 +3718,7 @@ function startDiagnostic(){
 /* ---------------- session ---------------- */
 function resetRun(){
   D.idx=0; D.results=[]; D.sessionErrors=[]; D.newlyMastered=[];
-  D.streak=0; D.best=0; D.sinceMiss=-1; D.xp=0; D.lastXP=null; D.boss=false;
+  D.streak=0; D.best=0; D.sinceMiss=-1; D.xp=0; D.lastXP=null; D.boss=false; D.check=false; D.redo=false; D.chat=[];
 }
 function startSession(){
   D.mode='session'; resetRun();
@@ -3655,7 +3748,7 @@ function nextItem(){
   const item=D.queue[D.idx];
   D.prob=safeGen(item.id);
   D.conf=null; D.t0=Date.now();
-  const needExample = D.mode==='session' && !D.boss && !S_(item.id).intro && item.kind!=='review';
+  const needExample = D.mode==='session' && !D.boss && !D.check && !S_(item.id).intro && item.kind!=='review';
   if(needExample){ renderExample(item); } else { renderAsk(item); }
 }
 function safeGen(id){
@@ -3689,8 +3782,8 @@ function renderExample(item){
 
 function stageHead(item,extra){
   const kindLabel={diagnostic:'diagnostic', review:'spaced review', new:'new skill', repair:'error repair',
-                   practice:'weak spot', cumulative:'cumulative', retry:'try again', boss:'boss round'}[item.kind]||item.kind;
-  const cls = item.kind==='review'?'rev':(item.kind==='new'||item.kind==='repair')?'hot':item.kind==='boss'?'boss':'';
+                   practice:'weak spot', cumulative:'cumulative', retry:'try again', boss:'boss round', check:'check-in'}[item.kind]||item.kind;
+  const cls = item.kind==='review'?'rev':(item.kind==='new'||item.kind==='repair')?'hot':(item.kind==='boss'||item.kind==='check')?'boss':'';
   const n = D.mode==='diag' ? `${D.idx+1} / ${DIAG_MAX}` : `${D.idx+1} / ${D.queue.length}`;
   const mult=comboMult(D.streak);
   const combo = (D.mode==='session' && D.streak>=2)
@@ -3707,7 +3800,7 @@ function stageHead(item,extra){
 /* ---------------- the question ---------------- */
 function renderAsk(item){
   const p=D.prob;
-  const showTip = D.mode==='session' && !D.boss && S_(item.id).seen<2 && item.kind!=='review';
+  const showTip = D.mode==='session' && !D.boss && !D.check && S_(item.id).seen<2 && item.kind!=='review';
   drill(`
     ${stageHead(item)}
     <div class="stage-body">
@@ -3761,6 +3854,12 @@ function submit(item, raw, skipped){
   if(res.empty && !skipped){ $('#ansIn').focus(); return; }
   const ok=!!res.ok;
   const ms=Date.now()-D.t0;
+  if(D.redo){
+    /* a do-over: same problem, nothing recorded, nothing scored */
+    D.redo=false; D.phase='feedback'; D.lastXP=null;
+    let m2=null; if(!ok && !skipped){ m2=diagnose(p, raw); }
+    renderFeedback(item, ok, skipped, m2, raw, true); return;
+  }
   const wasMastered=isMastered(item.id);
   const conf = D.conf==null?3:D.conf;
   record(item.id, ok, conf, ms);
@@ -3775,9 +3874,10 @@ function submit(item, raw, skipped){
   if(!ok && !skipped && res.notSimplifiedRadical) m = m||{name:'Radical not fully simplified', fix:'A perfect-square factor is still trapped under the root. Pull it out.'};
   if(!ok && !skipped && res.radicalInDenominator) m = m||{name:'Radical left in the denominator', fix:'Multiply the numerator and the denominator by that radical to clear it.'};
 
-  /* ---- game layer: only during sessions, never during the diagnostic ---- */
+  /* ---- game layer: only during sessions, never during the diagnostic or a check-in ---- */
   D.lastXP=null;
-  if(D.mode==='session'){
+  if(D.check){ propagate(item.id, ok); save(); }
+  if(D.mode==='session' && !D.check){
     if(ok){ D.streak++; if(D.sinceMiss>=0) D.sinceMiss++; }
     else { D.streak=0; D.sinceMiss=0; }
     D.best=Math.max(D.best, D.streak);
@@ -3852,10 +3952,10 @@ function stepsHTML(steps){
     ${s.n?`<div class="step" style="border:0;padding-top:0"><span></span><span class="nt">${esc(s.n)}</span></div>`:''}`).join('');
 }
 
-function renderFeedback(item, ok, skipped, m, raw){
+function renderFeedback(item, ok, skipped, m, raw, redo){
   const p=D.prob;
   const last = D.mode==='diag' ? (D.idx+1>=DIAG_MAX) : (D.idx+1>=D.queue.length);
-  const repairing = !ok && D.mode==='session' && !D.boss;
+  const repairing = !ok && D.mode==='session' && !D.boss && !D.check;
   const sc=D.lastXP;
   const xpTag = (sc && ok) ? `<span class="xpgain${sc.mult>1?' big':''}">+${sc.xp} XP${sc.parts.length?'<small>'+esc(sc.parts.join(' · '))+'</small>':''}</span>` : '';
   const missTag = (D.mode==='session' && !ok && D.best>=3) ? `<span class="xsmall" style="opacity:.8">combo reset</span>` : '';
@@ -3863,7 +3963,7 @@ function renderFeedback(item, ok, skipped, m, raw){
     ${stageHead(item)}
     <div class="stage-body">
       <div class="verdict ${ok?'ok':'no'}">
-        <span>${ok?'Correct':skipped?'Skipped':'Not right'}</span>
+        <span>${ok?'Correct':skipped?'Skipped':'Not right'}${redo?' <span class="xsmall" style="font-weight:400;opacity:.8">· redo, not scored</span>':''}</span>
         ${xpTag}${missTag}
         ${!ok?`<span class="ansOut">${mathHTML(correctTex(p.ans))}</span>`:''}
       </div>
@@ -3874,11 +3974,13 @@ function renderFeedback(item, ok, skipped, m, raw){
       ${(!ok&&p.tip)?`<div class="errbox" style="border-left-color:var(--accent);background:var(--accent-wash);margin-top:12px"><b>Principle</b>${esc(p.tip)}</div>`:''}
       <div class="rowg" style="justify-content:center;margin-top:20px">
         <button class="btn primary" id="btnNext">${last&&!repairing?(D.mode==='diag'?'See the map':'Finish session'):repairing?'Try a fresh one':'Next'} <span class="xsmall" style="font-weight:400">↵</span></button>
+        ${(!ok && D.mode!=='diag' && !D.boss && !D.check)?'<button class="btn sm" id="btnRedo">Redo this one</button>':''}
         <button class="btn ghost sm" id="btnAsk">Ask Claude</button>
       </div>
       <div id="askWrap"></div>
     </div></div>
     ${D.mode==='session'?'<div style="margin-top:14px">'+progressDots()+'</div>':''}`);
+  const br=$('#btnRedo'); if(br) br.onclick=()=>{ D.redo=true; D.phase='ask'; D.t0=Date.now(); D.conf=null; document.onkeydown=null; renderAsk(item); };
   const adv=()=>{
     /* one miss earns a fresh attempt at the same skill, but cap it at two per
        skill per session — otherwise a bad patch keeps extending the queue and
@@ -4157,7 +4259,7 @@ window.addEventListener('resize',()=>{ if(D.prob&&D.prob.draw&&$('#plot')){ try{
    PART 8 — DEVICE LAYER
    Phone input, home-screen install, and cross-device sync.
    ========================================================================= */
-const BUILD='prep-2 · 2026-12-24';
+const BUILD='nietc-1 · 2026-12-25';
 const isTouch=()=>window.matchMedia('(hover: none)').matches || 'ontouchstart' in window;
 const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
 const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
@@ -4685,16 +4787,15 @@ renderMap=function(){
   });
 };
 
-/* ---------------- mock test ---------------- */
-const MK={on:false, items:[], i:0, picked:[], t0:0, timer:null, done:false};
+/* ---------------- timed multiple-choice tests (sectioned) ---------------- */
+const MK={on:false, cfg:null, sec:0, items:[], i:0, picked:[], t0:0, timer:null, done:false, results:[]};
 function mockEligible(){
-  return SKILLS.filter(s=>MOCK_POOL_DOMS.includes(s.dom) && !['N7','P3','P15','G4','Q7','F5'].includes(s.id));
+  return SKILLS.filter(s=>MOCK_POOL_DOMS.includes(s.dom) && !['N7','P3','P15','G4','Q7','F5','N16','N17'].includes(s.id));
 }
 function optionTex(spec, v){
-  /* turn a candidate answer value into display tex, matching the spec's kind */
   switch(spec.k){
-    case 'num': return fmtNum(v);
-    case 'fracSimp': return fracTex(v[0],v[1]);
+    case 'num': return (spec.tol || spec.decimal) ? String(+(+v).toFixed(4)) : fmtNum(v);
+    case 'fracSimp': { const [n,d]=v; if(d!==1 && Math.abs(n)>d){ const w=Math.floor(Math.abs(n)/d), r=Math.abs(n)%d; return (n<0?'-':'')+w+'\\frac{'+r+'}{'+d+'}'; } return fracTex(n,d); }
     case 'set': return v.map(fmtNum).join(', \\; ');
     case 'point': return `(${fmtNum(v[0])}, ${fmtNum(v[1])})`;
     case 'ineq': return `x ${({'<':'<','>':'>','<=':'\\le','>=':'\\ge'})[v.rel]} ${fmtNum(v.n)}`;
@@ -4704,10 +4805,10 @@ function optionTex(spec, v){
   return String(v);
 }
 function optionKey(spec, v){ return optionTex(spec,v).replace(/\s/g,''); }
-function distractors(p){
+function distractors(p, want){
+  want=want||3;
   const spec=p.ans, out=[], seen=new Set([optionKey(spec, spec.k==='radical'?(spec.tex||spec.v):spec.v)]);
   const push=v=>{ try{ const k=optionKey(spec,v); if(k && !seen.has(k) && k!=='undefined' && !/NaN|Infinity/.test(k)){ seen.add(k); out.push(v); } }catch(e){} };
-  /* 1. the app's own misconception fingerprints: the wrong answers people really give */
   (p.mis||[]).forEach(m=>{
     if(spec.k==='num' && m.val!=null) push(m.val);
     if(spec.k==='fracSimp' && m.val!=null){ for(let d=1;d<=24;d++){ const n=m.val*d; if(Math.abs(n-Math.round(n))<1e-9){ push(reduce(Math.round(n),d)); break; } } }
@@ -4716,52 +4817,80 @@ function distractors(p){
     if(spec.k==='point' && m.point) push(m.point);
     if(spec.k==='ineq' && m.ineqRel) push({rel:m.ineqRel, n:spec.v.n});
   });
-  /* 2. structured perturbations until there are three */
-  const v=spec.v;
-  const tries=[];
-  if(spec.k==='num'){ tries.push(-v, v+1, v-1, v+2, v-2, v*2, v/2, v+10, v-10, Math.round(v)+0.5); }
-  if(spec.k==='fracSimp'){ tries.push([v[1],v[0]],[v[0]+1,v[1]],[v[0],v[1]+1],[-v[0],v[1]],[v[0]-1,v[1]],[v[0]*2,v[1]],[v[0],v[1]*2]); }
+  const v=spec.v; const tries=[];
+  if(spec.k==='num'){ const big=Math.abs(v)>=100; tries.push(-v, v+1, v-1, big?v+100:v+2, big?v-100:v-2, v*2, v/2, v*10, v/10, v+10, v-10, Math.round(v)+0.5, big?v+110:v+3); }
+  if(spec.k==='fracSimp'){ tries.push([v[1],v[0]],[v[0]+1,v[1]],[v[0],v[1]+1],[-v[0],v[1]],[v[0]-1,v[1]],[v[0]*2,v[1]],[v[0],v[1]*2],[v[0]+v[1],v[1]],[v[0]-v[1],v[1]],[v[0]*3,v[1]*2]); }
   if(spec.k==='set'){ tries.push(v.map(x=>-x), [v[0],v[0]], v.map(x=>x+1), [v[0]], v.map(x=>x-1)); }
   if(spec.k==='point'){ tries.push([v[1],v[0]],[-v[0],v[1]],[v[0],-v[1]],[v[0]+1,v[1]],[v[0],v[1]-1]); }
   if(spec.k==='ineq'){ const flip={'<':'>','>':'<','<=':'>=','>=':'<='}; tries.push({rel:flip[v.rel],n:v.n},{rel:v.rel,n:-v.n},{rel:flip[v.rel],n:-v.n},{rel:v.rel,n:v.n+1}); }
   if(spec.k==='expr'){ tries.push(`-(${v})`, `(${v})+1`, `(${v})-1`, `2*(${v})`, `(${v})+x`); }
   if(spec.k==='radical'){ tries.push(v+1, v-1, v*2, Math.round(v)); }
-  for(const t of tries){ if(out.length>=3) break; push(t); }
-  return out.slice(0,3).map(x=>({v:x, tex:optionTex(spec,x), ok:false}));
+  for(const t of tries){ if(out.length>=want) break; push(t); }
+  return out.slice(0,want).map(x=>({v:x, tex:optionTex(spec,x), ok:false}));
 }
-function buildMock(){
-  const pool=mockEligible(); const items=[];
-  let guard=0;
-  while(items.length<MOCK_N && guard++<400){
-    const s=pool[Math.floor(Math.random()*pool.length)];
-    const p=safeGen(s.id);
+/* build n multiple-choice items from a weighted list of skills */
+function buildMC(n, skillWeights, choices){
+  const ids=[]; Object.entries(skillWeights).forEach(([id,w])=>{ for(let k=0;k<w;k++) ids.push(id); });
+  const items=[]; let guard=0;
+  while(items.length<n && guard++<n*20){
+    const id=pick(ids); if(!SK[id]) continue;
+    const p=safeGen(id);
     if(!MOCK_OK_KINDS.includes(p.ans.k)) continue;
-    const ds=distractors(p);
-    if(ds.length<3) continue;
-    const right={v:p.ans.v, tex:correctTex(p.ans), ok:true};
-    items.push({id:s.id, p, opts:shuffle([right,...ds])});
+    if(p.ans.k==='num' && /decimal|number only/.test(p.fmt||'')) p.ans.decimal=true;
+    const ds=distractors(p, choices-1);
+    if(ds.length<choices-1) continue;
+    const right={v:p.ans.v, tex:(p.ans.decimal? String(+(+p.ans.v).toFixed(4)) : correctTex(p.ans)), ok:true};
+    items.push({id, p, opts:shuffle([right,...ds]), kind:'mock'});
   }
-  return interleave(items.map((it,i)=>Object.assign(it,{kind:'mock'})));
+  return items;
 }
-function startMock(){
-  MK.items=buildMock(); if(MK.items.length<10){ drill('<div class="card"><p class="small">Could not build a mock just now. Try again.</p></div>'); return; }
-  MK.on=true; MK.i=0; MK.picked=new Array(MK.items.length).fill(null); MK.t0=Date.now(); MK.done=false;
-  D.mode='mock';
+/* ---- the two test formats ---- */
+const ETA_CFG=()=>({ key:'eta', name:'Algebra & Functions mock', note:'Electrical Training Alliance format — most IBEW locals, not Portland',
+  sections:[{title:'Algebra and Functions', secs:46*60, choices:4,
+    items:(()=>{ const w={}; mockEligible().forEach(s=>w[s.id]=1); w.N15=4; w.F0=3; w.N12=2; w.E1=2; w.P7=2; return buildMC(33, w, 4); })() }] });
+const GAN_CFG=(which)=>{
+  const comp={title:'Numerical Computation', blurb:'arithmetic by hand · five choices · exact answers, fractions in lowest terms', secs:30*60, choices:5,
+    items:buildMC(30, {N16:6, N17:5, N6:4, N5:3, N8:4, N3:3, N1:2, N2:2, N4:1}, 5)};
+  const reas={title:'Numerical Reasoning', blurb:'number series · five choices', secs:22*60, choices:5,
+    items:buildMC(20, {N15:1}, 5)};
+  const secs = which==='comp'?[comp] : which==='reas'?[reas] : [comp,reas];
+  return { key:'gan', name:'NIETC test (GAN battery)', note:'Portland NECA-IBEW training center format', sections:secs, reading: which==='full' };
+};
+function startTest(cfg){
+  MK.cfg=cfg; MK.sec=0; MK.results=[]; MK.done=false; MK.on=true; D.mode='mock';
+  startSection();
+}
+function startSection(){
+  const S=MK.cfg.sections[MK.sec];
+  MK.items=S.items; MK.i=0; MK.picked=new Array(S.items.length).fill(null); MK.t0=Date.now(); MK.secDone=false;
+  if(MK.items.length<5){ drill('<div class="card"><p class="small">Could not build this section just now. Try again.</p></div>'); MK.on=false; return; }
   clearInterval(MK.timer); MK.timer=setInterval(mockTick,1000);
-  renderMockQ();
+  renderSectionIntro();
 }
-function mockLeft(){ return Math.max(0, MOCK_SECS - Math.floor((Date.now()-MK.t0)/1000)); }
+function renderSectionIntro(){
+  const S=MK.cfg.sections[MK.sec];
+  drill(`<div class="card stack"><div class="eyebrow">${esc(MK.cfg.name)} · section ${MK.sec+1} of ${MK.cfg.sections.length}${MK.cfg.reading?' + reading':''}</div>
+    <h2 style="font-size:20px">${esc(S.title)}</h2>
+    <p class="small muted" style="margin:0">${S.items.length} questions · ${Math.floor(S.secs/60)}:${String(S.secs%60).padStart(2,'0')} · ${S.choices} choices${S.blurb?' · '+esc(S.blurb):''}. Each section has its own clock; time left over does not carry. No calculator, no hints, no penalty for guessing. Scratch paper is allowed on the real test — use some now.</p>
+    <div class="rowg"><button class="btn primary" id="secGo">Start the clock</button>${MK.sec===0?'<button class="btn ghost" id="secHome">Cancel</button>':''}</div></div>`);
+  clearInterval(MK.timer);
+  $('#secGo').onclick=()=>{ MK.t0=Date.now(); MK.timer=setInterval(mockTick,1000); renderMockQ(); };
+  const h=$('#secHome'); if(h) h.onclick=()=>{ MK.on=false; renderHome(); };
+}
+function mockLeft(){ return Math.max(0, MK.cfg.sections[MK.sec].secs - Math.floor((Date.now()-MK.t0)/1000)); }
 function mockTick(){
   const el=$('#mockClock'); const s=mockLeft();
   if(el){ el.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); el.classList.toggle('warn', s<300); }
-  if(s<=0){ finishMock(true); }
+  if(s<=0){ finishSection(true); }
 }
 function renderMockQ(){
+  const S=MK.cfg.sections[MK.sec];
   const it=MK.items[MK.i], p=it.p, n=MK.items.length;
   const answered=MK.picked.filter(x=>x!=null).length;
+  const letters='ABCDE';
   drill(`
     <div class="stage" id="stage"><div class="stage-head">
-      <span class="chip boss">mock · ${MK.i+1} / ${n}</span>
+      <span class="chip boss">${esc(S.title.split(' ')[0])} · ${MK.i+1} / ${n}</span>
       <span class="chip">${answered} answered</span>
       <span class="xsmall tnum mockclock" id="mockClock" style="margin-left:auto">—</span>
     </div>
@@ -4769,7 +4898,7 @@ function renderMockQ(){
       <div class="prompt">${esc(p.ask)}</div>
       ${p.draw?'<canvas class="plot" id="plot"></canvas>':''}
       ${p.q?`<div class="mathbig">${mathHTML(p.q)}</div>`:''}
-      <div class="mopts">${it.opts.map((o,k)=>`<button class="mopt${MK.picked[MK.i]===k?' sel':''}" data-k="${k}"><span class="ol">${'ABCD'[k]}</span><span class="ov">${mathHTML(o.tex)}</span></button>`).join('')}</div>
+      <div class="mopts">${it.opts.map((o,k)=>`<button class="mopt${MK.picked[MK.i]===k?' sel':''}" data-k="${k}"><span class="ol">${letters[k]}</span><span class="ov">${mathHTML(o.tex)}</span></button>`).join('')}</div>
       <div class="rowg" style="justify-content:space-between;margin-top:14px">
         <button class="btn sm" id="mkPrev" ${MK.i===0?'disabled':''}>← Back</button>
         <button class="btn ghost sm" id="mkFlag">Skip for now</button>
@@ -4788,54 +4917,67 @@ function renderMockQ(){
 }
 function renderMockReview(){
   const blank=MK.picked.map((x,i)=>x==null?i+1:null).filter(x=>x!=null);
+  const lastSec = MK.sec===MK.cfg.sections.length-1 && !MK.cfg.reading;
   drill(`<div class="card stack">
-    <div class="eyebrow">Before you hand it in</div>
+    <div class="eyebrow">Before you hand in this section</div>
     <h2 style="font-size:20px">${blank.length?blank.length+' unanswered':'All answered'}</h2>
-    ${blank.length?`<p class="small muted" style="margin:0">No penalty for guessing on the real test — never leave one blank. Unanswered: ${blank.join(', ')}.</p>`:''}
+    ${blank.length?`<p class="small muted" style="margin:0">No penalty for guessing — never leave one blank. Unanswered: ${blank.join(', ')}.</p>`:''}
     <div class="xsmall tnum mockclock" id="mockClock">—</div>
-    <div class="rowg"><button class="btn" id="mkBack">Go back</button><button class="btn primary" id="mkDone">Finish and score</button></div>
+    <div class="rowg"><button class="btn" id="mkBack">Go back</button><button class="btn primary" id="mkDone">${lastSec?'Finish and score':'Hand in, next section'}</button></div>
   </div>`);
   mockTick();
   $('#mkBack').onclick=()=>{ MK.i = blank.length? blank[0]-1 : MK.i; renderMockQ(); };
-  $('#mkDone').onclick=()=>finishMock(false);
+  $('#mkDone').onclick=()=>finishSection(false);
 }
-function finishMock(timeUp){
-  if(MK.done) return; MK.done=true; MK.on=false; clearInterval(MK.timer);
-  const secs=Math.min(MOCK_SECS, Math.floor((Date.now()-MK.t0)/1000));
+function finishSection(timeUp){
+  if(MK.secDone) return; MK.secDone=true; clearInterval(MK.timer);
+  const S=MK.cfg.sections[MK.sec];
+  const secs=Math.min(S.secs, Math.floor((Date.now()-MK.t0)/1000));
   let right=0; const wrong=[];
-  MK.items.forEach((it,i)=>{
-    const k=MK.picked[i]; const ok = k!=null && it.opts[k].ok;
-    if(ok) right++; else wrong.push({it, i, k});
-    if(k!=null) record(it.id, ok, 3, 0);
-  });
-  const n=MK.items.length, pct=Math.round(right/n*100);
-  G().mocks=G().mocks||[]; G().mocks.push({t:Date.now(), right, n, secs}); if(G().mocks.length>30) G().mocks=G().mocks.slice(-30);
-  awardXP(right*5 + (pct>=70?100:0), 'a mock test');
-  if(pct>=70) awardBadge('mock70');
-  if(pct>=85) awardBadge('mock85');
+  MK.items.forEach((it,i)=>{ const k=MK.picked[i]; const ok = k!=null && it.opts[k].ok; if(ok) right++; else wrong.push({it,i,k}); if(k!=null) record(it.id, ok, 3, 0); });
+  MK.results.push({title:S.title, right, n:MK.items.length, secs, limit:S.secs, timeUp, items:MK.items, picked:MK.picked.slice()});
+  if(MK.sec<MK.cfg.sections.length-1){ MK.sec++; startSection(); return; }
+  if(MK.cfg.reading){
+    /* hand over to the reading section, then come back for the combined report */
+    RD.onDone=(r)=>{ MK.results.push(Object.assign({title:'Reading'}, r)); finishTest(); };
+    startReading('gan'); return;
+  }
+  finishTest();
+}
+function finishTest(){
+  MK.on=false; MK.done=true;
+  const R=MK.results; const cfg=MK.cfg;
+  const right=R.reduce((a,r)=>a+r.right,0), n=R.reduce((a,r)=>a+r.n,0), pct=Math.round(right/n*100);
+  const key=cfg.key; G().tests=G().tests||{}; G().tests[key]=G().tests[key]||[];
+  G().tests[key].push({t:Date.now(), right, n, secs:R.map(r=>({title:r.title, right:r.right, n:r.n}))}); if(G().tests[key].length>30) G().tests[key]=G().tests[key].slice(-30);
+  if(key==='eta'){ G().mocks=G().mocks||[]; G().mocks.push({t:Date.now(), right, n, secs:R[0].secs}); }
+  awardXP(right*5 + (pct>=70?100:0), cfg.name);
+  if(pct>=70) awardBadge(key==='gan'?'gan70':'mock70');
+  if(pct>=85) awardBadge(key==='gan'?'gan85':'mock85');
   save();
-  const bySkill={}; wrong.forEach(w=>{ bySkill[w.it.id]=(bySkill[w.it.id]||0)+1; });
-  const worst=Object.entries(bySkill).sort((a,b)=>b[1]-a[1]).slice(0,5);
-  const hist=G().mocks.slice(-8);
+  const hist=G().tests[key].slice(-8);
+  const bySkill={}; R.forEach(r=>{ if(!r.items) return; r.items.forEach((it,i)=>{ const k=r.picked[i]; if(!(k!=null&&it.opts[k].ok)) bySkill[it.id]=(bySkill[it.id]||0)+1; }); });
+  const worst=Object.entries(bySkill).sort((a,b)=>b[1]-a[1]).slice(0,6);
   drill(`<div class="card stack">
-    <div><div class="eyebrow">Mock test ${timeUp?'· time ran out':'complete'}</div>
+    <div><div class="eyebrow">${esc(cfg.name)} · complete</div>
       <h2 style="font-size:22px;margin-bottom:6px">${right} of ${n} · ${pct}%</h2>
       <div class="bar lg" style="margin:10px 0">${barCells(pct,24)}</div>
-      <p class="xsmall muted tnum" style="margin:0">${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')} used of 46:00 · ${(secs/Math.max(1,MK.picked.filter(x=>x!=null).length)).toFixed(0)} s per answered question · target 84 s</p></div>
-    <div class="gamerow"><div class="gstat"><span class="k">xp</span><span class="v tnum">+${right*5+(pct>=70?100:0)}</span></div><div class="gstat"><span class="k">mocks taken</span><span class="v tnum">${G().mocks.length}</span></div><div class="gstat"><span class="k">best</span><span class="v tnum">${Math.max(...G().mocks.map(m=>Math.round(m.right/m.n*100)))}%</span></div></div>
+      <p class="xsmall muted" style="margin:0">${esc(cfg.note)}. ${key==='gan'?'NIETC does not publish a pass mark; your test score is combined with the Personal Experience Form and you are ranked against the other applicants, so every point moves you up the list.':'Locals that publish a cut score most often require 4 of 9 on the stanine scale; the raw-to-stanine conversion is not published.'}</p></div>
+    <div class="stack" style="gap:8px">${R.map(r=>`<div class="skl" style="grid-template-columns:1fr auto auto"><span><b>${esc(r.title)}</b><div class="xsmall muted tnum">${Math.floor(r.secs/60)}:${String(r.secs%60).padStart(2,'0')} of ${Math.floor((r.limit||r.secs)/60)}:00 · ${(r.secs/Math.max(1,r.n)).toFixed(0)} s per question${r.timeUp?' · time ran out':''}</div></span><span class="tnum" style="font-family:var(--f-mono)">${r.right}/${r.n}</span><span class="st ${Math.round(r.right/r.n*100)>=70?'mastered':'due'}">${Math.round(r.right/r.n*100)}%</span></div>`).join('')}</div>
     ${hist.length>1?`<div><div class="eyebrow">Trend</div><div class="rowg">${hist.map(m=>`<span class="chip tnum">${Math.round(m.right/m.n*100)}%</span>`).join('')}</div></div>`:''}
     ${worst.length?`<div><div class="eyebrow">Where the misses were</div>${worst.map(([id,c])=>`<div class="skl"><span class="code">${id}</span><span>${esc(SK[id].name)}</span><span></span><span class="st due">${c} miss${c>1?'es':''}</span></div>`).join('')}</div>`:''}
-    <details class="sk"><summary>Every question, worked<span class="xsmall muted">${wrong.length} to review</span></summary><div class="stack" style="padding-top:8px">
-      ${MK.items.map((it,i)=>{ const k=MK.picked[i]; const ok=k!=null&&it.opts[k].ok; return `<div class="mkrev ${ok?'ok':'no'}"><div class="rowg" style="justify-content:space-between"><b class="small">${i+1}. ${esc(SK[it.id].name)}</b><span class="st ${ok?'mastered':'due'}">${ok?'right':k==null?'blank':'wrong'}</span></div>
+    ${R.filter(r=>r.items).map(r=>`<details class="sk"><summary>${esc(r.title)}: every question, worked<span class="xsmall muted">${r.n-r.right} to review</span></summary><div class="stack" style="padding-top:8px">
+      ${r.items.map((it,i)=>{ const k=r.picked[i]; const ok=k!=null&&it.opts[k].ok; return `<div class="mkrev ${ok?'ok':'no'}"><div class="rowg" style="justify-content:space-between"><b class="small">${i+1}. ${esc(SK[it.id].name)}</b><span class="st ${ok?'mastered':'due'}">${ok?'right':k==null?'blank':'wrong'}</span></div>
         <div class="mathbig" style="font-size:20px;padding:6px 0">${mathHTML(it.p.q)}</div>
         <div class="small">Answer: ${mathHTML(correctTex(it.p.ans))}${(!ok&&k!=null)?` · you chose ${mathHTML(it.opts[k].tex)}`:''}</div>
         ${ok?'':`<div class="steps" style="margin-top:6px">${stepsHTML(it.p.steps)}</div>`}</div>`; }).join('')}
-    </div></details>
-    <div class="rowg"><button class="btn primary" id="mkAgain">Another mock</button><button class="btn" id="mkHome">Home</button></div>
+    </div></details>`).join('')}
+    <div class="rowg"><button class="btn primary" id="mkAgain">Again</button><button class="btn" id="mkHome">Home</button></div>
   </div>`);
-  $('#mkAgain').onclick=startMock; $('#mkHome').onclick=renderHome;
+  $('#mkAgain').onclick=()=>startTest(key==='gan'?GAN_CFG(cfg.reading?'full':cfg.sections.length===2?'math':cfg.sections[0].title.includes('Comp')?'comp':'reas'):ETA_CFG()); $('#mkHome').onclick=renderHome;
   refreshRail();
 }
+function startMock(){ startTest(ETA_CFG()); }
 
 /* ---------------- fluency sprints ---------------- */
 const SPRINTS={
@@ -4956,19 +5098,22 @@ function renderCard(){
 
 /* ---------------- reading comprehension ---------------- */
 const RD={on:false, set:[], i:0, picked:{}, t0:0, timer:null, secs:0, done:false};
-function startReading(full){
+function startReading(mode){
   const pool=(typeof READING!=='undefined')?READING:[];
   if(!pool.length){ drill('<div class="card"><p class="small">No passages loaded.</p></div>'); return; }
-  const nP = full? Math.min(9,pool.length) : 3;
-  RD.set=shuffle(pool).slice(0,nP); RD.i=0; RD.picked={}; RD.t0=Date.now(); RD.done=false; RD.on=true;
-  RD.secs = Math.round(nP*4*85);   // 85 s a question, the real test's pace
+  const gan = mode==='gan', full = mode===true || mode==='full' || gan;
+  const nP = gan? Math.min(10,pool.length) : full? Math.min(9,pool.length) : 3;
+  RD.set=shuffle(pool).slice(0,nP); RD.i=0; RD.picked={}; RD.t0=Date.now(); RD.done=false; RD.on=true; RD.gan=gan; RD.full=full;
+  /* pace: the Alliance test allows 85 s a question; the GAN reading section allows about 36 s */
+  RD.secs = Math.round(nP*4*(gan?36:85));
+  if(!gan) RD.onDone=null;
   D.mode='reading';
   clearInterval(RD.timer); RD.timer=setInterval(()=>{ const s=Math.max(0,RD.secs-Math.floor((Date.now()-RD.t0)/1000)); const el=$('#rdClock'); if(el){ el.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); el.classList.toggle('warn',s<180); } if(s<=0) finishReading(true); },1000);
   renderPassage();
 }
 function renderPassage(){
   const P=RD.set[RD.i]; const n=RD.set.length;
-  drill(`<div class="stage"><div class="stage-head"><span class="chip boss">reading · ${RD.i+1} / ${n}</span><span class="chip">${Object.keys(RD.picked).length} / ${n*4} answered</span><span class="xsmall tnum mockclock" id="rdClock" style="margin-left:auto">—</span></div>
+  drill(`<div class="stage"><div class="stage-head"><span class="chip boss">reading${RD.gan?' (GAN pace)':''} · ${RD.i+1} / ${n}</span><span class="chip">${Object.keys(RD.picked).length} / ${n*4} answered</span><span class="xsmall tnum mockclock" id="rdClock" style="margin-left:auto">—</span></div>
     <div class="stage-body">
       <div class="eyebrow">${esc(P.title)}</div>
       <div class="passage">${P.text.split('\n\n').map(p=>'<p>'+esc(p)+'</p>').join('')}</div>
@@ -4990,15 +5135,16 @@ function finishReading(timeUp){
   let right=0, total=0; const byType={};
   RD.set.forEach(P=>P.qs.forEach((q,qi)=>{ total++; if(RD.picked[P.id+':'+qi]===q.a) right++; }));
   const pct=Math.round(right/total*100);
-  G().readings=G().readings||[]; G().readings.push({t:Date.now(), right, n:total, secs}); if(G().readings.length>30) G().readings=G().readings.slice(-30);
+  G().readings=G().readings||[]; G().readings.push({t:Date.now(), right, n:total, secs, gan:!!RD.gan}); if(G().readings.length>30) G().readings=G().readings.slice(-30);
   awardXP(right*4 + (pct>=75?80:0), 'a reading set');
   if(pct>=75 && total>=36) awardBadge('read75');
   save();
+  if(RD.onDone){ const cb=RD.onDone; RD.onDone=null; cb({right, n:total, secs, limit:RD.secs, timeUp}); return; }
   drill(`<div class="card stack">
     <div><div class="eyebrow">Reading ${timeUp?'· time ran out':'complete'}</div>
       <h2 style="font-size:22px;margin-bottom:6px">${right} of ${total} · ${pct}%</h2>
       <div class="bar lg" style="margin:10px 0">${barCells(pct,24)}</div>
-      <p class="xsmall muted tnum" style="margin:0">${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')} used · ${(secs/Math.max(1,total)).toFixed(0)} s per question · the real test allows 85</p></div>
+      <p class="xsmall muted tnum" style="margin:0">${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')} used · ${(secs/Math.max(1,total)).toFixed(0)} s per question · the GAN reading section allows about 36, the Alliance test 85</p></div>
     <div class="gamerow"><div class="gstat"><span class="k">xp</span><span class="v tnum">+${right*4+(pct>=75?80:0)}</span></div><div class="gstat"><span class="k">sets done</span><span class="v tnum">${G().readings.length}</span></div><div class="gstat"><span class="k">best</span><span class="v tnum">${Math.max(...G().readings.map(m=>Math.round(m.right/m.n*100)))}%</span></div></div>
     <details class="sk"><summary>Review every question<span class="xsmall muted">${total-right} to look at</span></summary><div class="stack" style="padding-top:8px">
       ${RD.set.map(P=>P.qs.map((q,qi)=>{ const k=RD.picked[P.id+':'+qi]; const ok=k===q.a; return `<div class="mkrev ${ok?'ok':'no'}"><div class="xsmall muted">${esc(P.title)}</div><div class="small" style="font-weight:600">${esc(q.q)}</div><div class="small" style="margin-top:4px">Answer: <b>${'ABCD'[q.a]}</b>. ${esc(q.o[q.a])}${(!ok&&k!=null)?`<div class="muted">You chose ${'ABCD'[k]}. ${esc(q.o[k])}</div>`:k==null?'<div class="muted">Left blank.</div>':''}</div></div>`; }).join('')).join('')}
@@ -5006,27 +5152,173 @@ function finishReading(timeUp){
     <div class="errbox" style="margin:0"><b>How to read for this test</b>Skim the questions first, then read the passage with them in mind. Answer only from the text, never from what you know. For "main idea", reject choices that are true but cover only one paragraph. For word-in-context, substitute each choice into the sentence. Never leave a blank.</div>
     <div class="rowg"><button class="btn primary" id="rdAgain">Another set</button><button class="btn" id="rdHome">Home</button></div>
   </div>`);
-  $('#rdAgain').onclick=()=>startReading(total>=36); $('#rdHome').onclick=renderHome;
+  $('#rdAgain').onclick=()=>startReading(RD.gan?'gan':RD.full?'full':false); $('#rdHome').onclick=renderHome;
   refreshRail();
 }
 
+/* ---------------- check-ins: "where am I at", adaptive, untimed or timed ---------------- */
+const CK={max:20, perQ:60, before:null, timer:null};
+function pickCheckItem(asked){
+  const pool=FOCUS_SKILLS().filter(s=>!asked.has(s.id));
+  if(!pool.length) return null;
+  const inF=id=>inFocus(id) && !asked.has(id);
+  const uncertain=id=>{ const p=S_(id).p; return p>0.15 && p<0.92; };
+  const score=id=>ANC[id].filter(inF).length + DESC[id].filter(inF).length + (uncertain(id)?4:0) + (S_(id).seen===0?2:0);
+  let best=pool[0], bs=-1; for(const s of pool){ const v=score(s.id); if(v>bs){ bs=v; best=s; } }
+  return best.id;
+}
+function startCheck(timed){
+  D.mode='session'; resetRun(); D.check=true; D.checkTimed=!!timed;
+  CK.before=JSON.parse(JSON.stringify(domainStats())); CK.beforeIds=FOCUS_SKILLS().map(s=>[s.id, S_(s.id).p]);
+  CK.asked=new Set(); D.queue=[];
+  const first=pickCheckItem(CK.asked); if(!first){ drill('<div class="card"><p class="small">Nothing in this focus to check.</p></div>'); return; }
+  D.queue.push({id:first, kind:'check'}); CK.asked.add(first);
+  nextItem();
+}
+const _nextItem=nextItem;
+nextItem=function(){
+  clearInterval(CK.timer);
+  D.chat=[];
+  if(D.check && D.mode==='session'){
+    if(D.idx>=D.queue.length && D.queue.length<CK.max){ const id=pickCheckItem(CK.asked); if(id){ D.queue.push({id, kind:'check'}); CK.asked.add(id); } }
+    if(D.idx>=D.queue.length){ finishCheck(); return; }
+  }
+  _nextItem();
+};
+function finishCheck(){
+  clearInterval(CK.timer);
+  const after=domainStats(); const before=CK.before||{};
+  const ok=D.results.filter(r=>r===1).length, n=D.results.length;
+  const moved=(CK.beforeIds||[]).map(([id,p0])=>({id, p0, p1:S_(id).p})).filter(x=>Math.abs(x.p1-x.p0)>=0.15).sort((a,b)=>(b.p1-b.p0)-(a.p1-a.p0));
+  const fo=focusOverall();
+  G().checks=G().checks||[]; G().checks.push({t:Date.now(), ok, n, timed:D.checkTimed, mastered:fo.mastered, total:fo.total}); if(G().checks.length>30) G().checks=G().checks.slice(-30);
+  save();
+  const doms=Object.keys(after).filter(d=>focusDoms().includes(d));
+  drill(`<div class="card stack">
+    <div><div class="eyebrow">${D.checkTimed?'Timed check-in':'Check-in'} · where you are</div>
+      <h2 style="font-size:22px;margin-bottom:6px">${fo.mastered} of ${fo.total} skills mastered in focus</h2>
+      <div class="bar lg" style="margin:10px 0">${barCells(fo.pct,24)}</div>
+      <p class="xsmall muted" style="margin:0">${ok} of ${n} right${D.checkTimed?' at '+CK.perQ+' seconds a question':''}. Each answer re-estimated the skill and the skills around it; the map below is the updated picture, not just this score.</p></div>
+    <div><div class="eyebrow">By strand · before → after</div>
+      ${doms.map(d=>`<div class="skl" style="grid-template-columns:1fr auto auto"><span>${esc(DOMAINS[d].name)}<div class="bar" style="margin-top:4px">${barCells(after[d].pct,20)}</div></span><span class="xsmall muted tnum">${before[d]?before[d].pct+'%':'—'} → ${after[d].pct}%</span><span class="st ${after[d].pct===100?'mastered':after[d].pct>=50?'learning':'due'}">${after[d].mastered}/${after[d].total}</span></div>`).join('')}</div>
+    ${moved.length?`<div><div class="eyebrow">What this check-in changed</div>${moved.slice(0,10).map(x=>`<div class="skl"><span class="code">${x.id}</span><span>${esc(SK[x.id].name)}</span><span class="xsmall muted tnum">${Math.round(x.p0*100)}% → ${Math.round(x.p1*100)}%</span><span class="st ${x.p1>x.p0?'mastered':'due'}">${x.p1>x.p0?'up':'down'}</span></div>`).join('')}</div>`:''}
+    ${G().checks.length>1?`<div><div class="eyebrow">Trend</div><div class="rowg">${G().checks.slice(-8).map(c=>`<span class="chip tnum">${Math.round(c.ok/c.n*100)}%${c.timed?' ⏱':''}</span>`).join('')}</div></div>`:''}
+    <div class="rowg"><button class="btn primary" id="ckDrill">Drill what it found</button><button class="btn" id="ckAgain">Run it again</button><button class="btn ghost" id="ckHome">Home</button></div>
+  </div>`);
+  $('#ckDrill').onclick=startSession; $('#ckAgain').onclick=()=>startCheck(D.checkTimed); $('#ckHome').onclick=renderHome;
+  refreshRail();
+}
+const _finishSession=finishSession;
+finishSession=function(){ if(D.check){ finishCheck(); return; } _finishSession(); };
+function armCheckTimer(item){
+  clearInterval(CK.timer);
+  const head=$('#stage .stage-head'); if(!head) return;
+  const el=document.createElement('span'); el.className='xsmall tnum mockclock'; el.id='ckClock'; el.style.marginLeft='6px'; head.appendChild(el);
+  const t0=Date.now();
+  const tick=()=>{ const left=Math.max(0, CK.perQ-Math.floor((Date.now()-t0)/1000)); el.textContent=left+'s'; el.classList.toggle('warn',left<=10);
+    if(left<=0){ clearInterval(CK.timer); if(D.phase==='ask'){ toast('quest','Time','60 seconds is the GAN pace. Counted as a miss.'); submit(item,'',true); } } };
+  tick(); CK.timer=setInterval(tick,500);
+}
+
+/* ---------------- Claude, in the app ---------------- */
+const TUTOR_SYS=`You are a maths tutor inside a drill app for an adult preparing for an electrical apprenticeship aptitude test (arithmetic by hand, number series, algebra) and a college maths placement test. The student grew up in Brazil, is bilingual, has a literature degree, no maths background beyond school, and learns best from concrete, everyday anchors first, then the mechanics.
+Rules: plain English, no jargon without defining it. Never use LaTeX or markdown tables; write fractions as "3/4" or in words, exponents as "x squared" or "x^2". When showing work, write one operation per line, nothing combined, each line its own paragraph. When the student missed, name the exact move that went wrong before anything else. Do not give a full answer to a problem the student has not attempted yet; ask what they tried first. Keep replies under 180 words unless asked for more. If there is more than one method (for example the Brazilian "regra de três", a box/area method, back-solving from answer choices), say so briefly. No praise padding.`;
+function chatKey(){ return (STATE.settings.apiKey||'').trim(); }
+function chatModel(){ return (STATE.settings.model||'').trim() || 'claude-sonnet-5-6'; }
+function mdLite(t){
+  let h=esc(t);
+  h=h.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>');
+  return h.split(/\n{2,}/).map(par=>'<p>'+par.replace(/\n/g,'<br>')+'</p>').join('');
+}
+async function callClaude(messages){
+  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',
+    headers:{'content-type':'application/json','x-api-key':chatKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:chatModel(), max_tokens:700, system:TUTOR_SYS, messages})});
+  if(!res.ok){ let msg='HTTP '+res.status; try{ const j=await res.json(); msg=(j.error&&j.error.message)||msg; }catch(e){} throw new Error(msg); }
+  const j=await res.json();
+  return (j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n').trim();
+}
+openAsk=function(extra){
+  const wrap=$('#askWrap'); if(!wrap) return;
+  const ctx=askContext(extra||{});
+  D.chat=D.chat||[];
+  const online=navigator.onLine!==false;
+  const key=chatKey();
+  const render=()=>{
+    wrap.innerHTML=`<div class="card chatbox" style="margin-top:14px">
+      <div class="rowg" style="justify-content:space-between"><div class="eyebrow" style="margin:0">Claude · about this problem</div><button class="btn ghost sm" id="askClose">Close</button></div>
+      ${!key?`<p class="small muted" style="margin:10px 0 6px">No API key saved yet. Paste one here (it stays on this phone) or add it under Method → Settings. <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Get a key</a>.</p>
+        <div class="rowg"><input type="password" id="askKey" placeholder="sk-ant-…" autocomplete="off" style="flex:1;min-width:160px;font:13px var(--f-mono);padding:7px 9px;border:1px solid var(--line);border-radius:3px;background:var(--ground);color:var(--ink)"><button class="btn sm primary" id="askKeySave">Save</button></div>`:''}
+      ${!online?`<p class="small" style="margin:10px 0 0;color:var(--signal)">You are offline. Chat needs a connection; everything else in the app keeps working.</p>`:''}
+      <div class="chatlog" id="chatLog">${D.chat.map(m=>`<div class="msg ${m.role}">${m.role==='user'?esc(m.content):mdLite(m.content)}</div>`).join('')||'<p class="xsmall muted" style="margin:8px 0">The problem, your answer and the worked steps are sent along automatically.</p>'}</div>
+      <div class="rowg" style="margin-top:8px"><textarea id="askQ" rows="2" placeholder="Ask anything — why does this step work? is there a faster way?" style="flex:1;min-width:0;font:15px var(--f-ui);padding:9px;border:1px solid var(--line);border-radius:5px;background:var(--ground);color:var(--ink)"></textarea><button class="btn primary" id="askSend" ${(!key||!online)?'disabled':''}>Send</button></div>
+      <div class="rowg" style="margin-top:6px"><button class="btn ghost sm" id="askCopy">Copy the context instead</button><span class="xsmall muted" id="askMsg"></span></div>
+    </div>`;
+    $('#askClose').onclick=()=>{ wrap.innerHTML=''; };
+    const ks=$('#askKeySave'); if(ks) ks.onclick=()=>{ const v=$('#askKey').value.trim(); if(!v) return; STATE.settings.apiKey=v; save(); openAsk(extra); };
+    $('#askCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(ctx+'\n\nMy question: '+($('#askQ').value||'explain this step by step')); $('#askMsg').textContent='Copied.'; }catch(e){ $('#askMsg').textContent='Clipboard blocked.'; } };
+    const send=async()=>{
+      const q=$('#askQ').value.trim(); if(!q) return;
+      const first=D.chat.length===0;
+      D.chat.push({role:'user', content: first? ctx+'\n\nMy question: '+q : q});
+      $('#askQ').value=''; $('#askSend').disabled=true; $('#askMsg').textContent='Thinking…';
+      const log=$('#chatLog'); log.innerHTML+=`<div class="msg user">${esc(q)}</div>`; log.scrollTop=log.scrollHeight;
+      try{
+        const reply=await callClaude(D.chat.map(m=>({role:m.role, content:m.content})));
+        D.chat.push({role:'assistant', content:reply});
+        log.innerHTML+=`<div class="msg assistant">${mdLite(reply)}</div>`; $('#askMsg').textContent='';
+      }catch(e){
+        D.chat.pop();
+        $('#askMsg').textContent='Could not reach Claude: '+e.message;
+      }
+      $('#askSend').disabled=false; log.scrollTop=log.scrollHeight;
+    };
+    $('#askSend').onclick=send;
+    $('#askQ').addEventListener('keydown',e=>{ if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); send(); } });
+    if(key && online) $('#askQ').focus();
+    wrap.scrollIntoView({behavior:'smooth', block:'end'});
+  };
+  render();
+};
+/* settings wiring for the key */
+(function(){
+  const k=$('#setKey'), m=$('#setModel'), b=$('#setKeySave'), msg=$('#setKeyMsg');
+  if(!k) return;
+  const show=()=>{ k.value=STATE.settings.apiKey||''; m.value=STATE.settings.model||'claude-sonnet-5-6'; msg.textContent=STATE.settings.apiKey?'Key saved on this device. Cost is per message, typically well under a cent each.':'No key saved. Without one, the Ask button copies the context for you to paste into the Claude app.'; };
+  show();
+  b.onclick=()=>{ STATE.settings.apiKey=k.value.trim(); STATE.settings.model=m.value.trim(); save(); show(); msg.textContent=STATE.settings.apiKey?'Saved.':'Cleared.'; };
+})();
+
 /* ---------------- extra badges ---------------- */
-BADGES.push({id:'mock70', name:'Qualifier', how:'Score 70% or more on a mock test'},
-            {id:'mock85', name:'Top of the list', how:'Score 85% or more on a mock test'},
+BADGES.push({id:'mock70', name:'Qualifier', how:'Score 70% or more on the Algebra & Functions mock'},
+            {id:'mock85', name:'Top of the list', how:'Score 85% or more on the Algebra & Functions mock'},
+            {id:'gan70', name:'Ranked', how:'Score 70% or more on the NIETC-format test'},
+            {id:'gan85', name:'Top of the stack', how:'Score 85% or more on the NIETC-format test'},
             {id:'sprint30', name:'Automatic', how:'30 right in a 60-second sprint'},
-            {id:'read75', name:'Close reader', how:'75% or more on a full 36-question reading set'});
+            {id:'read75', name:'Close reader', how:'75% or more on a full reading set'});
 Object.assign(BADGE, Object.fromEntries(BADGES.map(b=>[b.id,b])));
 
 /* ---------------- home additions ---------------- */
 function prepHomeHTML(){
-  const due=dueCards().length, mocks=G().mocks||[], last=mocks[mocks.length-1];
+  const due=dueCards().length, T=G().tests||{}, gan=(T.gan||[]).slice(-1)[0], eta=(T.eta||[]).slice(-1)[0], ck=(G().checks||[]).slice(-1)[0];
+  const pct=r=>r?Math.round(r.right/r.n*100)+'%':null;
   return `<div class="card stack" style="margin-top:12px">
-    <div class="sect-h" style="margin:0"><h2 style="font-size:15px">Test prep</h2><span class="xsmall muted">the real format</span></div>
-    <div class="skl" style="grid-template-columns:1fr auto"><span><b>Mock test</b><div class="xsmall muted">33 multiple choice · 46:00 · no hints · skip and return${last?' · last '+Math.round(last.right/last.n*100)+'%':''}</div></span><button class="btn sm primary" id="btnMock">Start</button></div>
-    <div class="skl" style="grid-template-columns:1fr auto auto"><span><b>Reading</b><div class="xsmall muted">passages with questions · full set 36 in 51:00, or a short set of 12</div></span><button class="btn sm" id="btnReadShort">Short</button><button class="btn sm primary" id="btnRead">Full</button></div>
+    <div class="sect-h" style="margin:0"><h2 style="font-size:15px">Where am I at</h2><span class="xsmall muted">adaptive · re-estimates every skill in focus</span></div>
+    <div class="skl" style="grid-template-columns:1fr auto auto"><span><b>Check-in</b><div class="xsmall muted">20 questions, picked live from your answers · no hints${ck?' · last '+Math.round(ck.ok/ck.n*100)+'%':''}</div></span><button class="btn sm" id="btnCheckT">Timed · 60 s each</button><button class="btn sm primary" id="btnCheck">Untimed</button></div>
+  </div>
+  <div class="card stack" style="margin-top:12px">
+    <div class="sect-h" style="margin:0"><h2 style="font-size:15px">The NIETC test</h2><span class="xsmall muted">GAN battery · Portland's format</span></div>
+    <div class="skl" style="grid-template-columns:1fr auto"><span><b>Full run</b><div class="xsmall muted">Computation 30 in 30:00 · Series 20 in 22:00 · Reading 40 in 24:00${gan?' · last '+pct(gan):''}</div></span><button class="btn sm primary" id="btnGan">Start</button></div>
+    <div class="skl" style="grid-template-columns:1fr auto auto"><span><b>One section</b><div class="xsmall muted">five choices, exact answers, lowest terms</div></span><button class="btn sm" id="btnGanComp">Computation</button><button class="btn sm" id="btnGanReas">Series</button></div>
+    <div class="skl" style="grid-template-columns:1fr auto"><span><b>Algebra &amp; Functions mock</b><div class="xsmall muted">Alliance format, other locals and placement-style · 33 in 46:00${eta?' · last '+pct(eta):''}</div></span><button class="btn sm" id="btnMock">Start</button></div>
+    <p class="xsmall muted" style="margin:0">GAN programs also give Paper Folding and Mechanical Reasoning. Not in the app yet — say the word.</p>
+  </div>
+  <div class="card stack" style="margin-top:12px">
+    <div class="sect-h" style="margin:0"><h2 style="font-size:15px">Practice</h2></div>
+    <div class="skl" style="grid-template-columns:1fr auto auto"><span><b>Reading</b><div class="xsmall muted">short set of 12, or a full 36 at the Alliance pace</div></span><button class="btn sm" id="btnReadShort">Short</button><button class="btn sm" id="btnRead">Full</button></div>
     <div class="skl" style="grid-template-columns:1fr auto"><span><b>Fluency sprints</b><div class="xsmall muted">60-second facts: tables, squares, signs, percents</div></span><button class="btn sm" id="btnSprint">Pick</button></div>
     <div class="skl" style="grid-template-columns:1fr auto"><span><b>Rules deck</b><div class="xsmall muted">${CARDS.length} cards, spaced · ${due} due now</div></span><button class="btn sm${due?' primary':''}" id="btnCards">Review</button></div>
-    <p class="xsmall muted" style="margin:0">Learn panels: tap any skill on the Map, or the <b>Learn</b> button on a question, for what it is, what it is for, how to think about it, and the hacks.</p>
+    <p class="xsmall muted" style="margin:0">Learn panels: tap any skill on the Map, or <b>Learn</b> on a question. <b>Ask Claude</b> on any question chats in the app once a key is saved (Method → Settings).</p>
   </div>`;
 }
 const _renderHome=renderHome;
@@ -5035,18 +5327,23 @@ renderHome=function(){
   if(!STATE.diag.done) return;
   const q=$('#drillWrap .card.stack'); if(!q) return;
   const d=document.createElement('div'); d.innerHTML=prepHomeHTML();
-  q.after(d.firstElementChild);
+  const nodes=[...d.children]; let anchor=q; nodes.forEach(n=>{ anchor.after(n); anchor=n; });
+  $('#btnCheck').onclick=()=>startCheck(false); $('#btnCheckT').onclick=()=>startCheck(true);
+  $('#btnGan').onclick=()=>startTest(GAN_CFG('full')); $('#btnGanComp').onclick=()=>startTest(GAN_CFG('comp')); $('#btnGanReas').onclick=()=>startTest(GAN_CFG('reas'));
   $('#btnMock').onclick=startMock; $('#btnSprint').onclick=renderSprintPick; $('#btnCards').onclick=startCards;
-  $('#btnRead').onclick=()=>startReading(true); $('#btnReadShort').onclick=()=>startReading(false);
+  $('#btnRead').onclick=()=>startReading('full'); $('#btnReadShort').onclick=()=>startReading(false);
+  /* focus buttons: add the NIETC track */
+  const fr=$('[data-focus="algebra"]'); if(fr && !$('[data-focus="nietc"]')){ const b=document.createElement('button'); b.className='btn sm'+((STATE.settings.focus==='nietc')?' primary':''); b.dataset.focus='nietc'; b.textContent='NIETC'; fr.before(b);
+    b.onclick=()=>{ STATE.settings.focus='nietc'; save(); refreshRail(); renderHome(); $('details.sk').open=true; }; }
 };
-/* learn button on questions and feedback */
+/* learn button on questions and feedback; timer on timed check-ins */
 const _renderAsk=renderAsk, _renderFeedback=renderFeedback, _renderExample=renderExample;
 function addLearnBtn(item){
   const row=$('#btnAsk') ? $('#btnAsk').parentElement : null; if(!row) return;
   const b=document.createElement('button'); b.className='btn ghost sm'; b.textContent='Learn'; b.onclick=()=>openLearn(item.id); row.appendChild(b);
 }
-renderAsk=function(item){ _renderAsk(item); if(D.mode==='session'&&!D.boss) addLearnBtn(item); };
-renderFeedback=function(item,ok,skipped,m,raw){ _renderFeedback(item,ok,skipped,m,raw); if(D.mode==='session') addLearnBtn(item); };
+renderAsk=function(item){ _renderAsk(item); if(D.mode==='session'&&!D.boss&&!D.check) addLearnBtn(item); if(D.check&&D.checkTimed&&D.mode==='session') armCheckTimer(item); };
+renderFeedback=function(item,ok,skipped,m,raw,redo){ clearInterval(CK.timer); _renderFeedback(item,ok,skipped,m,raw,redo); if(D.mode==='session') addLearnBtn(item); };
 renderExample=function(item){ _renderExample(item); const w=$('.wex'); if(w){ const d=document.createElement('div'); d.innerHTML=learnHTML(item.id); d.style.marginBottom='14px'; w.before(d); } };
 if(D.mode==='idle' && STATE.diag.done) renderHome();
 </script>
